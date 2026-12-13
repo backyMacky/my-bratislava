@@ -35,6 +35,7 @@ void main(){
   ${'' /* injected landmarks: plain masonry, no window grid. tint 4 is warm stone, tint 7 is the White House */}
   if(tint==4){ wall=vec3(.78,.71,.60); roof=vec3(.66,.58,.48); wf=0.; glass=0.; }
   if(tint==7){ wall=vec3(.93,.92,.89); roof=vec3(.86,.85,.82); wf=0.; glass=0.; }
+  if(tint==8){ wall=vec3(.52,.74,.89); roof=vec3(.24,.46,.69); wf=.28; wfh=.46; glass=0.; }
   float up=N.y, spec=0.; vec3 alb; vec3 emit=vec3(0.); float ao=1.;
   if(up>.32){ alb=roof*(.9+.2*r3); float pitched=1.-smoothstep(.93,.985,up);
     // warm terracotta clay tiles on pitched historic/brick/stone/civic roofs, slate on wood

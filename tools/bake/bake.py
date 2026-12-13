@@ -408,6 +408,24 @@ for g, btype, nm, ht, lv, rs in L.get('osm_building', []):
     OB.append((g, g.representative_point(), btype or '', nm or '', h, fl, rs or ''))
 OTREE = STRtree([x[1] for x in OB]) if OB else None
 
+# OSM 3D building:part polygons (multi-part complexes: podium + towers, stepped skyscrapers, churches, castles)
+OP = []
+for g, tags in L.get('part', []):
+    if tags.get('building:part') == 'no' or g.is_empty or g.area < 8: continue
+    ph = parse_num(tags.get('height'))
+    pfl = parse_num(tags.get('building:levels'))
+    if ph is None and pfl: ph = pfl * 3.2 + 1.2
+    pmin = parse_num(tags.get('min_height'))
+    if pmin is None:
+        pml = parse_num(tags.get('building:min_level'))
+        pmin = (pml * 3.2) if pml else 0.0
+    prs = (tags.get('roof:shape') or '').lower()
+    prh = parse_num(tags.get('roof:height'))
+    pmat = (tags.get('building:material') or '').lower()
+    pcol = (tags.get('building:colour') or '').lower()
+    OP.append((g, g.representative_point(), ph, max(0.0, pmin or 0.0), prs, prh, pmat, pcol, tags.get('name', '')))
+PTREE = STRtree([x[1] for x in OP]) if OP else None
+
 rows = con.execute(f"select height, num_floors, min_height, roof_shape, subtype, class, has_parts, name, wkb from '{GEO}/overture/building.parquet'").fetchall()
 bg = shapely.from_wkb([bytes(r[8]) for r in rows]) if rows else np.array([], dtype=object)
 if len(bg):
@@ -495,6 +513,14 @@ def gable(c, z0, eave, ridge, hip, below=4.0):
     for k in range(4): j = (k + 1) % 4; I += [k, j, 4 + k, j, 4 + j, 4 + k]
     I += [4, 5, 8, 4, 8, 9, 6, 7, 9, 6, 9, 8, 5, 6, 8, 7, 4, 9]
     return V, np.array(I)
+def spire(p, z0, eave, apex, below=4.0):
+    r = np.asarray(shapely.geometry.polygon.orient(p).exterior.coords)[:-1, :2]
+    k = len(r); c = r.mean(0)
+    V = np.vstack([np.column_stack([r, np.full(k, z0 - below)]), np.column_stack([r, np.full(k, eave)]), np.array([[c[0], c[1], apex]])])
+    j = (np.arange(k) + 1) % k; a = np.arange(k)
+    walls = np.column_stack([a, j, k + a, j, k + j, k + a])
+    roof = np.column_stack([k + a, k + j, np.full(k, 2 * k)])
+    return V, np.concatenate([walls.reshape(-1), roof.reshape(-1)])
 
 # Index OSM tree nodes & lamps by tile
 OSM_TREES = collections.defaultdict(list)
@@ -645,8 +671,53 @@ def building_tile(tx, ty):
             elif BAREA[k] < 45: h = 3.4
             elif BAREA[k] < 240: h = 6.8 + rnd01(x, n) * 2.2
             else: h = 8.0
-        h = float(np.clip(h, 2.6, 120)); r = rnd01(x, n)
+        h = float(np.clip(h, 2.6, 220)); r = rnd01(x, n)
         lm = landmark(nm)
+        # If detailed OSM 3D building:part polygons exist inside this footprint (e.g., podium + skyscraper tower,
+        # expo hall + office tower, stepped landmarks), extrude those real parts instead of a single max-height box!
+        matched_parts = []
+        if PTREE is not None and (parts or BAREA[k] > 400):
+            shapely.prepare(g)
+            for j in PTREE.query(g, predicate='intersects'):
+                pg, _, ph_, pmin_, prs_, prh_, pmat_, pcol_, pnm_ = OP[j]
+                if pg.area > BAREA[k] * 1.15: continue
+                if g.contains(OP[j][1]): matched_parts.append(OP[j])
+        if len(matched_parts) >= 2:
+            # Extrude every OSM building:part at its own true height and min_height
+            c_all = shapely.get_coordinates(g); z0_all = float(height(c_all[:, 0], c_all[:, 1]).min())
+            max_top = z0_all + 3.0
+            for pg, _, ph_, pmin_, prs_, prh_, pmat_, pcol_, pnm_ in matched_parts:
+                ph_use = float(np.clip(ph_ if (ph_ and ph_ > pmin_ + 0.5) else min(h, 12.0), pmin_ + 1.5, 220))
+                if ph_use <= pmin_ + 0.4: continue
+                plm = landmark(pnm_) or lm
+                for p in polys(pg):
+                    area = p.area
+                    if area < 6: continue
+                    sty_name, tint = plm if plm else (style(hood, ph_use, area, bcls, sub or '', r), 0)
+                    if not plm and pmat_ == 'glass': sty_name = 'glass'
+                    elif not plm and pmat_ == 'brick': sty_name = 'brick'
+                    elif not plm and pmat_ == 'concrete': sty_name = 'concrete'
+                    sty = STY[sty_name]
+                    below = 0.0 if pmin_ > 0.5 else 4.0
+                    pz0 = z0_all + pmin_; pz1 = z0_all + ph_use
+                    max_top = max(max_top, pz1)
+                    ps = p.simplify(0.35)
+                    if ps.geom_type != 'Polygon' or not ps.is_valid: ps = p
+                    if prs_ in ('pyramidal', 'dome', 'cone', 'onion') and area < 2500:
+                        rh = prh_ if (prh_ and 1.0 < prh_ < ph_use - pmin_) else min((ph_use - pmin_) * 0.42, math.sqrt(area) * 0.9)
+                        v, t = spire(ps, pz0, max(pz0 + 1.0, pz1 - rh), pz1, below)
+                    else:
+                        o = obb(p)
+                        if o and prs_ in ('gabled', 'hipped', 'half-hipped') and area < 1800 and area / max(o[3], 1) > 0.65 and ph_use - pmin_ > 4.0:
+                            rh = prh_ if (prh_ and 1.0 < prh_ < ph_use - pmin_ - 1.0) else min(o[2] * 0.3, 4.5)
+                            v, t = gable(o[0], pz0, pz1 - rh, pz1, 0.25 if 'hip' in prs_ else 0.0, below)
+                        else:
+                            v, t = extrude(ps, pz0, pz1, below)
+                    B.add(v, z0_all, sty, r, t, pz1, ox, on, tint)
+                    if pmin_ < 1.0 or ph_use > 22.0:
+                        emit_mid(p, pz0, pz1, sty, r, tint)
+            rec(*g.bounds, z0_all, max_top, nm)
+            continue
         for p in polys(g):
             c = shapely.get_coordinates(p); z0 = float(height(c[:, 0], c[:, 1]).min()); area = p.area
             sty_name, tint = lm if lm else (style(hood, h, area, bcls, sub or '', r), 0)

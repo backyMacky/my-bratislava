@@ -182,7 +182,7 @@ export interface City {
   /** Display units for weather in the masthead ('imperial' default, or 'metric' for °C and km/h). */
   units?: 'imperial' | 'metric';
   /** Procedural architectural 3D landmarks seated on terrain with full PBR lighting, shadows, and reflections. */
-  monuments?: { kind: 'castle' | 'ufo-bridge' | 'tv-tower' | 'pyramid' | 'cathedral-spire' | 'obelisk'; name: string; x: number; z: number; rot?: number; scale?: number }[];
+  monuments?: { kind: 'castle' | 'ufo-bridge' | 'arch-bridge' | 'tv-tower' | 'pyramid' | 'cathedral-spire' | 'obelisk'; name: string; x: number; z: number; rot?: number; scale?: number }[];
   /**
    * Optional products baked beside the tiles. Each is fetched only when true.
    * A city that does not bake them leaves the flag false so the page does not 404.

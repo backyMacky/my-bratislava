@@ -7,6 +7,7 @@ import { buildingMaterial, depthMaterial, farDepthMaterial } from './buildings.t
 import { waterMaterial, shore } from './water.ts';
 import { decodeHeight, type Sections } from './codec.ts';
 import { lampMaterial, treeDepth, treeGeometry, treeMaterial, treeUniforms } from './trees.ts';
+import type { RoadSeg } from './traffic.ts';
 
 export interface CityMeta {
   lat0: number; lon0: number; tile: number; cell: number; gx0: number; gn0: number; gw: number; gh: number; built: string; v?: string;
@@ -37,9 +38,9 @@ export class City {
   private queue: Tile[] = []; private inflight = 0; private ready: (() => void)[] = [];
   private keepVec = CITY.monuments?.length
     ? CITY.monuments.slice(0, 8).map((m) => {
-        const r = m.kind === 'castle' ? 54 : m.kind === 'pyramid' ? 38 : m.kind === 'cathedral-spire' ? 20 : m.kind === 'obelisk' ? 22 : 18;
+        const r = m.kind === 'castle' ? 58 : m.kind === 'ufo-bridge' ? 34 : m.kind === 'arch-bridge' ? 0 : m.kind === 'pyramid' ? 42 : m.kind === 'cathedral-spire' ? 22 : m.kind === 'obelisk' ? 22 : 18;
         return new THREE.Vector4(m.x, m.z, r, r);
-      })
+      }).filter((v) => v.z > 0)
     : keepFootprints(CITY.models ?? []).map(([x, z, hx, hz]) => new THREE.Vector4(x, z, hx, hz));
   private mats = { base: groundMaterial('base'), overlay: groundMaterial('overlay'), structure: groundMaterial('structure'), far: groundMaterial('far'), farov: groundMaterial('faroverlay'), bld: buildingMaterial(false, this.keepVec), bldFar: buildingMaterial(true, this.keepVec), water: waterMaterial('inland'), waterFar: waterMaterial('far'), sea: waterMaterial('sea') };
   private treeGeo = [treeGeometry(1), treeGeometry(0)];
@@ -98,7 +99,7 @@ export class City {
       if (s.bp) add(new THREE.Mesh(geom(s.bp, s.ba, s.bi, R), this.mats.base), 0);
       if (s.wp) { raiseReflectingPool(s.wp, t.cx, -t.cz, (e, n) => this.height(e, -n)); add(new THREE.Mesh(geom(s.wp, s.wa, s.wi, R), this.mats.water), 4); const wl = CITY.waterLevelM ?? 2; (t as any).wet = Math.abs(this.height(t.cx, t.cz) - wl) < (CITY.waterLevelM != null ? 24 : 6); }
       if (s.op) { add(new THREE.Mesh(geom(s.op, s.oa, s.oi, R), this.mats.overlay), 1); this.learnStreets(t, s.op, s.oa); }
-      if (s.sp) add(new THREE.Mesh(geom(s.sp, s.sa, s.si, R + 500), this.mats.structure), 6, true);
+      if (s.sp) { add(new THREE.Mesh(geom(s.sp, s.sa, s.si, R + 500), this.mats.structure), 6, true); this.learnStreets(t, s.sp, s.sa, true); }
     } else if (t.kind === 'f') {
       if (s.bp) { const o = new THREE.Mesh(geom(s.bp, s.ba, s.bi, R), this.mats.far); masked(o, 'gmask'); add(o, 0); }
       if (s.wp) { raiseReflectingPool(s.wp, t.cx, -t.cz, (e, n) => this.height(e, -n)); const o = new THREE.Mesh(geom(s.wp, s.wa, s.wi, R), this.mats.waterFar); masked(o, 'gmask'); add(o, 4); }
@@ -215,20 +216,52 @@ export class City {
    * Kept per 16 m cell, the widest road winning, for whatever a city stands beside a kerb (a bike share rack).
    */
   private streetDir = new Map<number, { a: number; w: number }>();
-  private learnStreets(t: Tile, p: Int16Array, a: Uint8Array) {
+  private learnStreets(t: Tile, p: Int16Array, a: Uint8Array, bridge = false) {
     const CELL = 16, n = p.length / 4, k = 1 / SC;
+    const segs: RoadSeg[] = ((t as any).roads ??= []);
     for (let i = 0; i + 3 < n; i += 2) {
-      const m = a[i * 4], w = a[i * 4 + 2];
+      const m = a[i * 4], w8 = a[i * 4 + 2], info = a[i * 4 + 3];
       if (m < 29 || m > 32 || a[(i + 2) * 4] !== m || a[i * 4 + 1] !== 0 || a[(i + 1) * 4 + 1] !== 255) continue;
-      const cx = (p[i * 4] + p[(i + 1) * 4]) * 0.5 * k + t.cx, cz = (p[i * 4 + 2] + p[(i + 1) * 4 + 2]) * 0.5 * k + t.cz;
-      const nx = (p[(i + 2) * 4] + p[(i + 3) * 4]) * 0.5 * k + t.cx, nz = (p[(i + 2) * 4 + 2] + p[(i + 3) * 4 + 2]) * 0.5 * k + t.cz;
-      const dx = nx - cx, dz = nz - cz; if (dx * dx + dz * dz < 1 || dx * dx + dz * dz > 400 * 400) continue;
+      const cx = (p[i * 4] + p[(i + 1) * 4]) * 0.5 * k + t.cx, cy = (p[i * 4 + 1] + p[(i + 1) * 4 + 1]) * 0.5 * k, cz = (p[i * 4 + 2] + p[(i + 1) * 4 + 2]) * 0.5 * k + t.cz;
+      const nx = (p[(i + 2) * 4] + p[(i + 3) * 4]) * 0.5 * k + t.cx, ny = (p[(i + 2) * 4 + 1] + p[(i + 3) * 4 + 1]) * 0.5 * k, nz = (p[(i + 2) * 4 + 2] + p[(i + 3) * 4 + 2]) * 0.5 * k + t.cz;
+      const dx = nx - cx, dz = nz - cz, len2 = dx * dx + dz * dz; if (len2 < 1 || len2 > 400 * 400) continue;
       const ang = Math.atan2(dz, dx);
-      for (let f = 0; f <= 1; f += 0.25) {
-        const key = Math.round((cx + dx * f) / CELL) * 65536 + Math.round((cz + dz * f) / CELL), o = this.streetDir.get(key);
-        if (!o || w > o.w) this.streetDir.set(key, { a: ang, w });
+      if (!bridge) {
+        for (let f = 0; f <= 1; f += 0.25) {
+          const key = Math.round((cx + dx * f) / CELL) * 65536 + Math.round((cz + dz * f) / CELL), o = this.streetDir.get(key);
+          if (!o || w8 > o.w) this.streetDir.set(key, { a: ang, w: w8 });
+        }
+      }
+      if (m >= 30 && m <= 32 && info < 250 && len2 >= 36 && len2 <= 220 * 220) {
+        const len = Math.sqrt(len2), tx = dx / len, tz = dz / len;
+        segs.push({
+          x0: cx, y0: cy, z0: cz, x1: nx, y1: ny, z1: nz, len, tx, tz, rx: -tz, rz: tx,
+          cls: m, w: Math.max(5, w8 * 0.25), lanes: Math.max(1, info & 15), oneway: !!(info & 16),
+          seed: Math.abs((t.tx * 73856093) ^ (t.ty * 19349663) ^ (i * 83492791)) % 100000,
+        });
       }
     }
+  }
+  /** Road & bridge segments from currently visible ground tiles within radius² of (fx, fz), ordered closest-first. */
+  activeRoads(fx: number, fz: number, maxR2: number): RoadSeg[] {
+    const tiles: { d2: number; segs: RoadSeg[] }[] = [];
+    for (const t of this.tiles.values()) {
+      if (t.kind !== 'g' || t.state !== 2 || this.frame - t.used > 5) continue;
+      const segs: RoadSeg[] | undefined = (t as any).roads;
+      if (!segs?.length) continue;
+      const d2 = (t.cx - fx) ** 2 + (t.cz - fz) ** 2;
+      if (d2 > maxR2 + 1.2e6) continue;
+      tiles.push({ d2, segs });
+    }
+    tiles.sort((a, b) => a.d2 - b.d2);
+    const out: RoadSeg[] = [];
+    for (const { segs } of tiles) {
+      for (const s of segs) {
+        const mx = (s.x0 + s.x1) * 0.5 - fx, mz = (s.z0 + s.z1) * 0.5 - fz;
+        if (mx * mx + mz * mz <= maxR2) out.push(s);
+      }
+    }
+    return out;
   }
   /** The direction (radians, scene x/z) of the street nearest a point within about 40 m, or null. */
   streetAngle(x: number, z: number): number | null {

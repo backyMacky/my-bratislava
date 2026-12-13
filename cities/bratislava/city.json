@@ -63,12 +63,12 @@
   "waterLevelM": 127.6,
   "units": "metric",
   "monuments": [
-    { "kind": "castle", "name": "Bratislava Castle", "x": -588, "z": 189, "rot": -0.22 },
-    { "kind": "ufo-bridge", "name": "Most SNP (UFO Tower)", "x": -288, "z": 775, "rot": -0.22 },
+    { "kind": "castle", "name": "Bratislava Castle", "x": -600, "z": 170, "rot": -0.22 },
+    { "kind": "ufo-bridge", "name": "Most SNP (UFO Tower)", "x": -269, "z": 771, "rot": -0.032 },
+    { "kind": "arch-bridge", "name": "Most Apollo", "x": 1523, "z": 660, "rot": -0.117 },
     { "kind": "cathedral-spire", "name": "St. Martin's Cathedral", "x": -253, "z": 189, "rot": -0.15 },
     { "kind": "tv-tower", "name": "Kamzík TV Tower", "x": -1005, "z": -4303 },
-    { "kind": "pyramid", "name": "Slovak Radio Building", "x": 461, "z": -1179, "rot": 0.18 },
-    { "kind": "obelisk", "name": "Slavín War Memorial", "x": -633, "z": -1123, "rot": -0.3 }
+    { "kind": "obelisk", "name": "Slavín War Memorial", "x": -641, "z": -1123, "rot": -0.3 }
   ],
   "products": { "future": false, "tours": false, "past": false, "overlays": false, "years": false },
   "places": [

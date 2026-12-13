@@ -131,32 +131,91 @@ function merge(parts: Part[]): THREE.BufferGeometry {
   return out;
 }
 
-/** Four-tower Baroque hilltop castle with red terracotta hipped roofs and warm architectural night uplighting. */
+/** Four-tower Baroque hilltop castle with sculpted window bays, terracotta hipped roofs, and subtle architectural uplighting. */
 function castleParts(): Part[] {
-  const WHITE: [number, number, number] = [0.91, 0.89, 0.84];
-  const STONE: [number, number, number] = [0.76, 0.72, 0.65];
-  const ROOF: [number, number, number] = [0.64, 0.24, 0.15];
-  const UPLIGHT: [number, number, number] = [0.55, 0.42, 0.22];
+  const WHITE: [number, number, number] = [0.90, 0.87, 0.81];
+  const STONE: [number, number, number] = [0.70, 0.66, 0.59];
+  const ROOF: [number, number, number] = [0.62, 0.23, 0.14];
+  const WIN: [number, number, number] = [0.16, 0.19, 0.23];
+  const WIN_LIT: [number, number, number] = [0.85, 0.66, 0.34];
+  const UPLIGHT: [number, number, number] = [0.22, 0.16, 0.08];
   const parts: Part[] = [
-    // Bastion terrace base
-    { g: box(106, 10, 96, 0, 3, 0), col: STONE, emit: [0.18, 0.14, 0.08], fx: 2 },
-    // Four wings framing the central courtyard
-    { g: box(74, 22, 16, 0, 18, -26), col: WHITE, emit: UPLIGHT, fx: 2 },
-    { g: box(74, 22, 16, 0, 18, 26), col: WHITE, emit: UPLIGHT, fx: 2 },
-    { g: box(16, 22, 40, -29, 18, 0), col: WHITE, emit: UPLIGHT, fx: 2 },
-    { g: box(16, 22, 40, 29, 18, 0), col: WHITE, emit: UPLIGHT, fx: 2 },
-    // Red terracotta hipped roofs over the four wings
-    { g: pyramidRoof(76, 8, 18, 0, 33, -26), col: ROOF },
-    { g: pyramidRoof(76, 8, 18, 0, 33, 26), col: ROOF },
-    { g: pyramidRoof(18, 8, 56, -29, 33, 0), col: ROOF },
-    { g: pyramidRoof(18, 8, 56, 29, 33, 0), col: ROOF },
+    // Bastion retaining walls
+    { g: box(106, 9, 94, 0, 2.5, 0), col: STONE, emit: [0.08, 0.06, 0.03], fx: 2 },
+    // Four Baroque wings framing the central courtyard
+    { g: box(72, 21, 15, 0, 17.5, -25), col: WHITE, emit: UPLIGHT, fx: 2 },
+    { g: box(72, 21, 15, 0, 17.5, 25), col: WHITE, emit: UPLIGHT, fx: 2 },
+    { g: box(15, 21, 36, -28.5, 17.5, 0), col: WHITE, emit: UPLIGHT, fx: 2 },
+    { g: box(15, 21, 36, 28.5, 17.5, 0), col: WHITE, emit: UPLIGHT, fx: 2 },
+    // Red terracotta hipped roofs
+    { g: pyramidRoof(74, 7.5, 17, 0, 31.8, -25), col: ROOF },
+    { g: pyramidRoof(74, 7.5, 17, 0, 31.8, 25), col: ROOF },
+    { g: pyramidRoof(17, 7.5, 52, -28.5, 31.8, 0), col: ROOF },
+    { g: pyramidRoof(17, 7.5, 52, 28.5, 31.8, 0), col: ROOF },
   ];
-  // Signature four corner towers (SW Crown Tower slightly taller)
-  for (const [cx, cz, th] of [[-34, 30, 44], [34, 30, 39], [-34, -30, 39], [34, -30, 39]] as const) {
+  // Rhythmic Baroque window rows on north & south facades
+  for (const zSign of [-1, 1]) {
+    for (let fl = 0; fl < 3; fl++) {
+      const y = 11.5 + fl * 5.6;
+      for (let i = -5; i <= 5; i++) {
+        const lit = ((i * 7 + fl * 13 + zSign * 3) & 7) < 2;
+        parts.push({ g: box(2.2, 3.0, 0.5, i * 5.6, y, zSign * 32.6), col: WIN, emit: lit ? WIN_LIT : [0, 0, 0] });
+      }
+    }
+  }
+  // Rhythmic Baroque window rows on east & west facades
+  for (const xSign of [-1, 1]) {
+    for (let fl = 0; fl < 3; fl++) {
+      const y = 11.5 + fl * 5.6;
+      for (let i = -3; i <= 3; i++) {
+        const lit = ((i * 5 + fl * 11 + xSign) & 7) < 2;
+        parts.push({ g: box(0.5, 3.0, 2.2, xSign * 36.1, y, i * 5.8), col: WIN, emit: lit ? WIN_LIT : [0, 0, 0] });
+      }
+    }
+  }
+  // Four iconic corner towers (SW Crown Tower taller)
+  for (const [cx, cz, th] of [[-33, 29, 43], [33, 29, 37], [-33, -29, 37], [33, -29, 37]] as const) {
     parts.push(
-      { g: box(13, th, 13, cx, th / 2 + 5, cz), col: WHITE, emit: [0.68, 0.52, 0.28], fx: 2 },
-      { g: pyramidRoof(14.5, 10, 14.5, cx, th + 10, cz), col: ROOF },
+      { g: box(12.5, th, 12.5, cx, th / 2 + 5, cz), col: WHITE, emit: [0.28, 0.21, 0.11], fx: 2 },
+      { g: pyramidRoof(14, 9.5, 14, cx, th + 9.5, cz), col: ROOF },
     );
+  }
+  return parts;
+}
+
+/** Sweeping tilted white parabolic steel arch bridge with double hanger cables (Most Apollo). */
+function archBridgeParts(): Part[] {
+  const WHITE: [number, number, number] = [0.92, 0.92, 0.90];
+  const CABLE: [number, number, number] = [0.68, 0.70, 0.72];
+  const UPLIGHT: [number, number, number] = [0.36, 0.40, 0.48];
+  const parts: Part[] = [];
+  const span = 230, rise = 36, deckY = 13, segs = 22, leanX = 11;
+  // Parabolic arch segments along Z (-span/2 .. +span/2), leaning gently east
+  for (let i = 0; i < segs; i++) {
+    const t0 = i / segs, t1 = (i + 1) / segs;
+    const u0 = t0 * 2 - 1, u1 = t1 * 2 - 1;
+    const z0 = u0 * span * 0.5, z1 = u1 * span * 0.5;
+    const h0 = (1 - u0 * u0) * rise, h1 = (1 - u1 * u1) * rise;
+    const y0 = deckY + h0, y1 = deckY + h1;
+    const x0 = (1 - u0 * u0) * leanX, x1 = (1 - u1 * u1) * leanX;
+    const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+    const midX = (x0 + x1) * 0.5, midY = (y0 + y1) * 0.5, midZ = (z0 + z1) * 0.5;
+    const rx = Math.atan2(y1 - y0, z1 - z0);
+    // Twin converging steel ribs forming the iconic curved arch
+    const spread = 13.5 * Math.abs((u0 + u1) * 0.5) + 2.2;
+    for (const s of [-1, 1]) {
+      parts.push({ g: box(2.1, 2.4, len + 0.6, midX + s * spread * 0.5, midY, midZ, -rx), col: WHITE, emit: UPLIGHT, fx: 2 });
+    }
+    // Vertical/angled steel suspension hangers down to the bridge deck
+    if (i > 0 && i < segs - 1 && i % 2 === 0 && h0 > 4) {
+      for (const s of [-1, 1]) {
+        const hx = x0 + s * (13.5 * Math.abs(u0) + 2.2) * 0.5;
+        const dx = s * 13.5 - hx;
+        const hLen = Math.hypot(dx, h0);
+        const rz = Math.atan2(dx, h0);
+        parts.push({ g: cyl(0.32, 0.32, hLen, 6, (hx + s * 13.5) * 0.5, deckY + h0 * 0.5, z0, 0, rz), col: CABLE, emit: [0.12, 0.14, 0.18] });
+      }
+    }
   }
   return parts;
 }
@@ -276,6 +335,7 @@ function buildParts(kind: Spec['kind']): Part[] {
   switch (kind) {
     case 'castle': return castleParts();
     case 'ufo-bridge': return ufoBridgeParts();
+    case 'arch-bridge': return archBridgeParts();
     case 'tv-tower': return tvTowerParts();
     case 'cathedral-spire': return cathedralSpireParts();
     case 'pyramid': return pyramidParts();
