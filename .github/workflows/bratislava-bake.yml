@@ -1,0 +1,47 @@
+# Bakes the Bratislava tile pack from public sources (Geofabrik Slovakia OSM, Overture Maps,
+# AWS Terrarium elevation, and Bratislava Open Data DPB static GTFS) and uploads it as an artifact.
+name: bratislava-bake
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bratislava-bake
+  cancel-in-progress: false
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CITY: bratislava
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bake Bratislava tiles
+        run: npm run bake
+
+      - name: Pack tile archive
+        run: sh tools/pack-city.sh
+
+      - name: Upload Bratislava tile pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bratislava-city-tar
+          path: |
+            dist/city-*.tar
+            cities/bratislava/tiles.env
+          if-no-files-found: error
+          retention-days: 14

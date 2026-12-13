@@ -1,0 +1,44 @@
+{
+  "osm": "https://download.geofabrik.de/europe/slovakia-latest.osm.pbf",
+  "gtfs": [
+    "https://www.arcgis.com/sharing/rest/content/items/aba12fd2cbac4843bc7406151bc66106/data"
+  ],
+  "fresh": [
+    "Danube",
+    "Dunaj",
+    "Malý Dunaj",
+    "Draždiak",
+    "Zlaté piesky",
+    "Kuchajda",
+    "Štrkovec",
+    "Chorvátske rameno"
+  ],
+  "style": {
+    "townLow": [["brick", 5], ["stone", 3], ["brownstone", 2]],
+    "townMid": [["stone", 4], ["brick", 3], ["modern", 2], ["concrete", 1]],
+    "townBig": [["concrete", 4], ["modern", 3], ["glass", 2], ["stone", 1]],
+    "tall": [["glass", 4], ["modern", 4], ["concrete", 2]],
+    "house": [["brick", 6], ["stone", 2], ["wood", 2]],
+    "big": [["industrial", 4], ["concrete", 4], ["modern", 2]],
+    "other": [["brick", 4], ["stone", 3], ["concrete", 2], ["modern", 1]]
+  },
+  "landmarks": [
+    ["Bratislavský hrad|Bratislava Castle", "stone", 0, 32],
+    ["Dóm svätého Martina|St\\. Martin", "stone", 0, 85],
+    ["Michalská brána|Michael's Gate", "stone", 0, 51],
+    ["Grasalkovičov palác|Grassalkovich", "civic", 0, 24],
+    ["Slovenský rozhlas|Slovak Radio", "structure", 0, 80],
+    ["Slavín", "stone", 0, 52],
+    ["Kamzík|Televízna veža", "structure", 0, 194],
+    ["Eurovea Tower", "glass", 0, 168],
+    ["Sky Park|Nivy Tower|Panorama City|Klingerka|Tower 115|National Bank of Slovakia|Národná banka Slovenska", "glass", 0],
+    ["Slovenské národné divadlo|Slovak National Theatre", "civic", 0, 28],
+    ["Kostol svätej Alžbety|Modrý kostolík|Blue Church", "civic", 0, 37],
+    ["Tehelné pole|Národný futbalový štadión", "modern", 0, 32],
+    ["Zimný štadión Ondreja Nepelu|TIPOS Aréna", "modern", 0, 28],
+    ["Incheba", "modern", 0, 55],
+    ["Letisko M\\. R\\. Štefánika|Terminal", "glass", 0, 18]
+  ],
+  "canopy": { "wood": 14, "park": 22, "cemetery": 28, "reserve": 20 },
+  "treeCap": 4500
+}

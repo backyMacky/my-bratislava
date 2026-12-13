@@ -1,0 +1,288 @@
+{
+  "v": 1,
+  "id": "bratislava",
+  "name": "Bratislava",
+  "title": "Living Bratislava",
+  "region": "Bratislava and the Danube",
+  "description": "A miniature of Bratislava that runs on the real city's data.",
+  "tz": "Europe/Bratislava",
+  "center": { "lat": 48.1438, "lon": 17.1082 },
+  "bounds": { "south": 48.04, "west": 16.95, "north": 48.24, "east": 17.27 },
+  "sea": [48.03, 16.93, 48.2, 17.28],
+  "air": { "lat": 48.16, "lon": 17.15, "nm": 30 },
+  "airport": {
+    "icao": "LZIB",
+    "iata": "BTS",
+    "name": "M. R. Štefánik Airport",
+    "lat": 48.1702,
+    "lon": 17.2127,
+    "groundM": 133,
+    "geoidM": 47,
+    "runways": [
+      ["04", 48.160801, 17.1994, "22", 48.1796, 17.2265],
+      ["13", 48.175701, 17.204, "31", 48.1558, 17.2348]
+    ]
+  },
+  "airports": [
+    {
+      "icao": "LOWW",
+      "iata": "VIE",
+      "name": "Vienna International Airport",
+      "lat": 48.1103,
+      "lon": 16.5697,
+      "aliases": ["Vienna", "Schwechat", "Vienna Airport", "Viedeň"]
+    }
+  ],
+  "view": {
+    "open": { "x": -140, "z": 360, "dist": 4100, "az": 24, "tilt": 26 },
+    "openPhone": { "x": -100, "z": 380, "dist": 5500, "az": 24, "tilt": 28 }
+  },
+  "look": {
+    "ground": {
+      "land": "#d4cdbc",
+      "park": "#89b066",
+      "grass": "#98bc70",
+      "wood": "#679250",
+      "pitch": "#83ad5f",
+      "cemetery": "#96b379",
+      "golf": "#90b869",
+      "reserve": "#7ea35f",
+      "scrub": "#8ca267",
+      "aerodrome": "#a8ba86",
+      "apron": "#b7b4ad",
+      "taxiway": "#8f8e8b",
+      "pool": "#5cb6be",
+      "water": "#3b838a",
+      "sidewalk": "#d1cabe",
+      "footpath": "#dfd5c2"
+    },
+    "water": ["#4a7f82", "#2f6b70", "#21515b"],
+    "grade": { "warm": [1.03, 1.0, 0.96], "sat": 1.1, "haze": 0.72 }
+  },
+  "noHistory": ["slovnaft-bajk"],
+  "products": { "future": false, "tours": false, "past": false, "overlays": false, "years": false },
+  "places": [
+    ["Old Town and Castle", { "x": -220, "z": 180, "dist": 2400, "az": 32, "tilt": 28 }],
+    ["Bratislava Castle", { "x": -588, "z": 189, "dist": 1150, "az": 152, "tilt": 26 }],
+    ["Most SNP and UFO", { "x": -260, "z": 812, "dist": 1400, "az": 35, "tilt": 24 }],
+    ["Eurovea and Sky Park", { "x": 1180, "z": 220, "dist": 2100, "az": 325, "tilt": 26 }],
+    ["Slavín and Palisády", { "x": -633, "z": -1123, "dist": 1900, "az": 160, "tilt": 30 }],
+    ["Presidential Palace and Slovak Radio", { "x": 220, "z": -910, "dist": 1800, "az": 25, "tilt": 34 }],
+    ["Kamzík and Little Carpathians", { "x": -1005, "z": -4303, "dist": 3200, "az": 175, "tilt": 26 }],
+    ["Petržalka", { "x": 134, "z": 2646, "dist": 4200, "az": 15, "tilt": 32 }],
+    ["Devín Castle", { "x": -9682, "z": -3336, "dist": 2600, "az": 145, "tilt": 28 }],
+    ["M. R. Štefánik Airport", { "x": 7777, "z": -2935, "dist": 3400, "az": 310, "tilt": 32 }],
+    ["Tehelné pole and Nové Mesto", { "x": 2121, "z": -2202, "dist": 2400, "az": 35, "tilt": 34 }],
+    ["Danube Port", { "x": 2739, "z": 812, "dist": 3400, "az": 300, "tilt": 28 }],
+    ["Hlavná stanica", { "x": -119, "z": -1612, "dist": 1600, "az": 170, "tilt": 34 }],
+    ["Whole city", { "x": 400, "z": -200, "dist": 36000, "az": 15, "tilt": 50 }]
+  ],
+  "neighborhoods": [
+    ["Staré Mesto", -15, 133],
+    ["Petržalka", -15, -2980],
+    ["Ružinov", 3483, 1023],
+    ["Nové Mesto", 1994, 2691],
+    ["Karlova Ves", -3959, 1468],
+    ["Dúbravka", -5224, 4581],
+    ["Lamač", -4182, 5248],
+    ["Devín", -9168, 3358],
+    ["Devínska Nová Ves", -10061, 7250],
+    ["Rača", 3408, 6916],
+    ["Vajnory", 7352, 6916],
+    ["Vrakuňa", 7873, -89],
+    ["Podunajské Biskupice", 7948, -1757],
+    ["Jarovce", 283, -8762],
+    ["Rusovce", 2962, -10096],
+    ["Koliba", -313, 3247],
+    ["Nivy", 1697, 356],
+    ["Kramáre", -1206, 2468],
+    ["Dlhé diely", -4852, 912],
+    ["Zlaté piesky", 6013, 4470]
+  ],
+  "models": [
+    { "name": "Bratislava Castle", "x": -588, "z": 189, "r": 140, "h": 47, "credit": "OpenStreetMap & Overture Maps" },
+    { "name": "Most SNP (UFO Tower)", "x": -260, "z": 812, "r": 95, "h": 95, "credit": "OpenStreetMap & Overture Maps" },
+    { "name": "St. Martin's Cathedral", "x": -253, "z": 189, "r": 65, "h": 85, "credit": "OpenStreetMap & Overture Maps" },
+    { "name": "Michael's Gate", "x": -97, "z": -156, "r": 35, "h": 51, "credit": "OpenStreetMap & Overture Maps" },
+    { "name": "Grassalkovich Palace", "x": -22, "z": -645, "r": 90, "h": 24, "credit": "OpenStreetMap & Overture Maps" },
+    { "name": "Slovak Radio Building", "x": 461, "z": -1179, "r": 80, "h": 80, "credit": "OpenStreetMap & Overture Maps" },
+    { "name": "Slavín War Memorial", "x": -633, "z": -1123, "r": 70, "h": 52, "credit": "OpenStreetMap & Overture Maps" },
+    { "name": "Kamzík TV Tower", "x": -1005, "z": -4303, "r": 65, "h": 194, "credit": "OpenStreetMap & Overture Maps" },
+    { "name": "Eurovea Tower", "x": 1064, "z": 378, "r": 85, "h": 168, "credit": "OpenStreetMap & Overture Maps" },
+    { "name": "Blue Church", "x": 647, "z": 44, "r": 45, "h": 37, "credit": "OpenStreetMap & Overture Maps" },
+    { "name": "Devín Castle", "x": -9682, "z": -3336, "r": 160, "h": 35, "credit": "OpenStreetMap & Overture Maps" }
+  ],
+  "showcase": {
+    "preview": "summer",
+    "light": 13.5,
+    "steps": [
+      {
+        "title": "Welcome to Living Bratislava",
+        "text": "A live 3D miniature of Bratislava on the Danube. Buildings, hills and transit lines come from open map data; planes, riverboats, bikes, river gauges and weather are live.",
+        "seconds": 10,
+        "ease": 3,
+        "pose": { "x": 120, "z": 360, "dist": 5200, "az": 26, "tilt": 28 },
+        "spin": 10,
+        "push": 0.85
+      },
+      {
+        "title": "Bratislava Castle",
+        "text": "Perched 85 metres above the Danube with its four corner towers overlooking Staré Mesto and the bridges.",
+        "seconds": 9,
+        "ease": 4,
+        "pose": { "x": -588, "z": 189, "dist": 1050, "az": 152, "tilt": 26 },
+        "spin": 16,
+        "landmark": "Bratislava Castle"
+      },
+      {
+        "title": "Most SNP and the UFO Tower",
+        "text": "The single-pylon cable-stayed bridge crossing the Danube into Petržalka, crowned by the 95-metre UFO observation deck.",
+        "seconds": 9,
+        "ease": 4,
+        "pose": { "x": -260, "z": 812, "dist": 1200, "az": 42, "tilt": 24 },
+        "spin": 14,
+        "landmark": "Most SNP (UFO Tower)"
+      },
+      {
+        "title": "Eurovea and Sky Park",
+        "text": "Bratislava's modern downtown rising east of the Old Town along the Danube embankment, anchored by Eurovea Tower and the Slovak National Theatre.",
+        "seconds": 9,
+        "ease": 4,
+        "pose": { "x": 1180, "z": 220, "dist": 1800, "az": 328, "tilt": 26 },
+        "spin": 14,
+        "landmark": "Eurovea Tower"
+      },
+      {
+        "title": "Slovak Radio and Slavín",
+        "text": "North of Old Town: the inverted pyramid of Slovak Radio and the hilltop Slavín monument facing the Little Carpathians.",
+        "seconds": 9,
+        "ease": 4,
+        "pose": { "x": 461, "z": -1179, "dist": 1500, "az": 30, "tilt": 30 },
+        "spin": 14,
+        "landmark": "Slovak Radio Building"
+      },
+      {
+        "title": "Ride along a real plane",
+        "text": "Live aircraft come from volunteer ADS-B receivers around M. R. Štefánik Airport (BTS) and the Vienna–Bratislava corridor.",
+        "seconds": 15,
+        "ease": 4.5,
+        "ride": true,
+        "kinds": ["aircraft"],
+        "near": [7777, -2935],
+        "within": 20000,
+        "minAlt": 150,
+        "maxAlt": 2500,
+        "minSpeed": 40,
+        "dist": [780, 540],
+        "tilt": [16, 12],
+        "side": 28,
+        "swing": -34
+      },
+      {
+        "title": "Boats on the Danube",
+        "text": "Riverboats, passenger cruisers and barges report their positions over AIS along the Danube from Devín through the port.",
+        "seconds": 13,
+        "ease": 4.5,
+        "orbit": [650, 750],
+        "az": 210,
+        "spin": 60,
+        "dist": [1100, 780],
+        "tilt": [28, 24],
+        "click": true,
+        "kinds": ["vessel"]
+      },
+      {
+        "title": "Sunset over the Danube",
+        "text": "The sun, moon and shadows follow the real sky over Bratislava. As evening falls, the Old Town, Castle hill and downtown towers light up.",
+        "seconds": 16,
+        "ease": 4,
+        "pose": { "x": 150, "z": 350, "dist": 3400, "az": 28, "tilt": 22 },
+        "spin": 12,
+        "light": 16.8,
+        "lightTo": 21.4
+      },
+      {
+        "title": "Summer into winter",
+        "text": "The scene normally reflects Bratislava's live weather and season. Here summer gives way to winter snow across the Little Carpathians and the Danube banks.",
+        "seconds": 16,
+        "ease": 4,
+        "pose": { "x": -350, "z": 50, "dist": 2600, "az": 145, "tilt": 28 },
+        "spin": 14,
+        "light": 13.2,
+        "season": "snow"
+      },
+      {
+        "title": "Living Bratislava",
+        "text": "A living, real-time miniature of Bratislava on the Danube. Free and open data, updated as it happens.",
+        "seconds": 8,
+        "ease": 3,
+        "pose": { "x": 200, "z": 100, "dist": 14000, "az": 25, "tilt": 46 },
+        "push": 1.25,
+        "light": 13.2,
+        "preview": "snow"
+      }
+    ]
+  },
+  "labels": {
+    "water": [
+      ["Danube River", -15, 645, 45],
+      ["Danube River", 2739, 812, 30],
+      ["Danube River", -9392, -3136, 25],
+      ["Little Danube", 3850, 1500, 14],
+      ["Zlaté piesky", 6013, -4470, 10],
+      ["Veľký Draždiak", 500, 4100, 10]
+    ],
+    "squares": "Hlavné|Hviezdoslav|SNP|Hodžovo|Slobody|Šafárikovo|Kamenné|Kollárovo|Trnavské|Račianske|Františkánske|Primaciálne|Eurovea"
+  },
+  "text": {
+    "picture": "Bratislava Castle, Most SNP, Old Town and the Danube as a 3D miniature",
+    "bikeshare": "Slovnaft BAjk",
+    "welcome": "Planes over BTS, riverboats on the Danube, Slovnaft BAjk docks, Danube river gauges, weather and Slovak weather alerts are live. ",
+    "welcomeCoda": "{tap} a plane, a Danube boat, a bike dock, a gauge, or a building.",
+    "simulated": "",
+    "trafficNote": "ambient traffic simulated",
+    "legendSim": "ambient traffic, lit windows, some street lamps",
+    "about": "A miniature of Bratislava that runs on the real city's data. Planes around M. R. Štefánik Airport, riverboats on the Danube, Slovnaft BAjk docks, Danube river gauges and SHMÚ weather warnings are live. Bratislava's tram, trolleybus and bus lines come from the city's open GTFS feed. The sun, moon and weather follow the real sky over Slovakia.",
+    "layers": {
+      "rail": "Trams & rail",
+      "bus": "Buses & trolleybuses",
+      "sea": "Boats on the Danube",
+      "buoys": "Danube river gauges",
+      "bikes": "Slovnaft BAjk",
+      "weatheralerts": "Weather warnings (SHMÚ)",
+      "community": "Local news & Bratislava"
+    },
+    "groups": { "Harbor & sky": "Danube & sky" },
+    "omitLayers": [
+      "commuter", "stations", "transitalerts", "groundwater", "marine", "radar", "cameras",
+      "roads", "construction", "ev", "crashes", "counters",
+      "sports", "stage", "culture", "art", "311", "dev", "meetings", "courts", "outages", "safety", "infra"
+    ],
+    "omitSources": [
+      "faa-nas", "faa-atis", "faa-tfr", "pireps", "tsa-waits",
+      "nws-civil-alerts", "fema-ipaws-archive", "odin-power-outages",
+      "usgs-water", "nwps", "asos", "cocorahs", "climate-normals",
+      "nowcoast-lightning", "tsunami", "usa-npn", "phenocam",
+      "afdc-ev", "amtrak", "nps-events", "airnow-sites", "seatgeek", "predicthq"
+    ],
+    "searchHint": "Try \"Bratislava Castle\", \"Most SNP\", \"BTS\", \"VIE\" or \"Danube\".",
+    "credits": [
+      "City form: © ", ["OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
+      " (ODbL) via ", ["Geofabrik", "https://download.geofabrik.de/europe/slovakia.html"],
+      ", ", ["Overture Maps Foundation", "https://overturemaps.org/"],
+      ", and ", ["AWS Terrain Tiles", "https://registry.opendata.aws/terrain-tiles/"],
+      ". Transit lines: ", ["Bratislava Open Data / DPB GTFS", "https://data.bratislava.sk/"],
+      " (", ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
+      "). Aircraft: ", ["adsb.fi", "https://adsb.fi/"], " (personal, non-commercial) with ", ["adsb.lol", "https://adsb.lol/"],
+      " (ODbL) fallback. Riverboats: ", ["Open Waters AIS", "https://openwaters.io/"],
+      ". Bikeshare: ", ["Slovnaft BAjk via CityBikes", "https://api.citybik.es/v2/"],
+      ". Danube gauges: ", ["Slovakia Ministry of Environment (SHMÚ) via Pegelalarm", "https://pegelalarm.at/"],
+      ". Weather: ", ["Open-Meteo", "https://open-meteo.com/"], " (", ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
+      ") and ", ["Meteoalarm / SHMÚ", "https://meteoalarm.org/"],
+      ". Sensors: ", ["Sensor.Community", "https://sensor.community/"],
+      ". Wildlife: ", ["iNaturalist", "https://www.inaturalist.org/"], "."
+    ],
+    "standing": "A free, non-commercial hobby project. Not affiliated with or endorsed by the City of Bratislava, DPB, SHMÚ, Slovnaft BAjk, or any data provider. Not for navigation, safety, or travel decisions."
+  },
+  "repo": "https://github.com/backyMacky/my-bratislava"
+}

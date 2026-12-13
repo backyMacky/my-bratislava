@@ -220,7 +220,7 @@ export function cityId(): string {
   const p = (globalThis as any).process; let id = p?.env?.CITY;
   // the .env file is read later than this module, so look there for this one name
   if (!id) try { const fs = p?.getBuiltinModule?.('node:fs'), url = p?.getBuiltinModule?.('node:url'); id = /^\s*CITY\s*=\s*['"]?([a-z0-9-]+)/m.exec(fs.readFileSync(url.fileURLToPath(new URL('../.env', HERE)), 'utf8'))?.[1]; } catch { /* no .env */ }
-  id ||= 'dc';
+  id ||= 'bratislava';
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) throw new Error(`CITY must be lowercase letters, digits and hyphens, not "${id}"`);
   return id;
 }

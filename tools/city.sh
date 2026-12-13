@@ -3,7 +3,7 @@
 #   CITY_DIR   cities/$CITY
 #   TILES      where the baked tiles live: web/public/city, or city/ under TILES_DIR
 [ -n "$CITY" ] || CITY=$(sed -n "s/^[[:space:]]*CITY[[:space:]]*=[[:space:]]*['\"]\{0,1\}\([a-z0-9-]*\).*/\1/p" .env 2>/dev/null | head -1)
-CITY=${CITY:-dc}; export CITY
+CITY=${CITY:-bratislava}; export CITY
 CITY_DIR=cities/$CITY
 [ -f "$CITY_DIR/city.json" ] || { echo "no city \"$CITY\": $CITY_DIR/city.json is missing"; exit 1; }
 [ -n "$TILES_DIR" ] || TILES_DIR=$(sed -n "s/^[[:space:]]*TILES_DIR[[:space:]]*=[[:space:]]*['\"]\{0,1\}\([^'\"]*\).*/\1/p" .env 2>/dev/null | head -1)
