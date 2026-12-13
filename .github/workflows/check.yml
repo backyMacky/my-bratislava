@@ -92,6 +92,9 @@ jobs:
           curl -fsS --compressed localhost:8787/api/sources | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s), keys=['class','status','coverage','docs','endpoint','tested','limitations','adapter','observedLatency','rateLimit','auth','pricing'], leak=keys.filter(k=>j.some(r=>k in r)); if (leak.length) { console.error('/api/sources publishes internal fields:', leak.join(',')); process.exit(1); } if (j.length < 10) { console.error('/api/sources lists only', j.length, 'sources'); process.exit(1); } })"
           # The log is the only evidence left of what was switched off: every adapter skipped and no loading problem.
           if docker logs app 2>&1 | grep -iE "failed to load|duplicate adapter|has no registry record"; then echo "::error::the server logged a loading problem"; exit 1; fi
-          if ! docker logs app 2>&1 | grep -qE '^0 adapters, [1-9][0-9]* registry records$'; then echo "::error::DISABLE_ADAPTERS did not switch every feed off"; exit 1; fi
+          # A line carries the server's level after its timestamp ("…Z info 0 adapters, 85 registry records"), so the
+          # message is matched, not the start of the line; and the page must say the place this build was started for.
+          if ! docker logs app 2>&1 | grep -qE ' 0 adapters, [1-9][0-9]* registry records$'; then echo "::error::DISABLE_ADAPTERS did not switch every feed off"; exit 1; fi
+          if ! docker logs app 2>&1 | grep -qF " $title server on http://localhost:8787"; then echo "::error::the server did not start for $title"; exit 1; fi
       - if: always()
         run: docker logs app 2>&1 | tail -20 || true
