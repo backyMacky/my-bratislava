@@ -137,11 +137,22 @@ canvas.addEventListener('click', (e) => {
   if (t) { app.select({ t: 'entity', id: t.e.id }); return; }
   const f = ray ? future.pick(ray) : null;
   if (f && (!b || f.dist <= ray!.origin.distanceTo(b.point))) { app.select({ t: 'building', name: f.m.n, x: (f.m.b[0] + f.m.b[2]) / 2, z: (f.m.b[1] + f.m.b[3]) / 2, top: f.m.b[5], base: f.m.b[4], kick: f.m.s ? 'Under construction' : 'Approved, not yet built', prov: future.credit ? `Form: ${future.credit}` : undefined, rec: { d: f.m.p } }); return; }
+  const modelRec = (name: string) => {
+    const m = (CITY.models ?? []).find((q) => q.name === name);
+    if (!m?.wk && !m?.hist) return undefined;
+    const h = m.hist;
+    return {
+      ...(h?.y ? { y: h.y } : {}),
+      ...(h ? { h: [m.name, h.y ?? null, h.style ?? null, h.by ?? null, m.wk?.[0] ?? '', h.listed ?? null] as [string | null, number | null, string | null, string | null, string, string | null] } : {}),
+      ...(m.wk ? { wk: m.wk } : {}),
+    };
+  };
   const routed = routeLandmarkPick(b, g, models, genericName);
   if (routed) {
     const terrain = en.city.height(routed.x, routed.z), base = landmarkGround(routed.meshBase, routed.hit, terrain);
     const hgt = landmarkHeight(routed.title, routed.meshBase, routed.meshTop, routed.modelH);
-    app.select({ t: 'building', id: routed.id, name: routed.title, x: routed.x, z: routed.z, top: base + hgt, base, kick: 'Landmark', prov: `Model: © ${routed.credit}` });
+    const rec = modelRec(routed.title);
+    app.select({ t: 'building', id: routed.id, name: routed.title, x: routed.x, z: routed.z, top: base + hgt, base, kick: 'Landmark', prov: `Model: © ${routed.credit}`, ...(rec ? { rec } : {}) });
     return;
   }
   // A shaded ward wins over a slug shell. A named building still opens its own card. Ward tags do the same.
@@ -155,7 +166,7 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { s
 // -------------------------------------------------------------- the Tour (city.json "showcase")
 const showcase = new Showcase({
   rig: en.rig, tracks: () => fleet.tracks.values(), pos: (id) => fleet.pos(id), height: (x, z) => en.city.height(x, z), root: app.root,
-  selectLandmark: (name) => { const m = (CITY.models ?? []).find((q) => q.name === name); if (!m) return; const base = en.city.height(m.x, m.z); app.select({ t: 'building', name: m.name, x: m.x, z: m.z, top: base + landmarkHeight(m.name, null, null, m.h), base, kick: 'Landmark', prov: `Model: © ${m.credit}` }); },
+  selectLandmark: (name) => { const m = (CITY.models ?? []).find((q) => q.name === name); if (!m) return; const base = en.city.height(m.x, m.z); const h = m.hist; const rec = m.wk || h ? { ...(h?.y ? { y: h.y } : {}), ...(h ? { h: [m.name, h.y ?? null, h.style ?? null, h.by ?? null, m.wk?.[0] ?? '', h.listed ?? null] as [string | null, number | null, string | null, string | null, string, string | null] } : {}), ...(m.wk ? { wk: m.wk } : {}) } : undefined; app.select({ t: 'building', name: m.name, x: m.x, z: m.z, top: base + landmarkHeight(m.name, null, null, m.h), base, kick: 'Landmark', prov: `Model: © ${m.credit}`, ...(rec ? { rec } : {}) }); },
   selectEntity: (id) => app.select({ t: 'entity', id }), clearSelection: () => app.select(null),
   light: (h) => { if (clock.lightOffset !== h) { clock.lightOffset = h; } }, preview: (p) => { if (clock.preview !== p) { clock.preview = p as any; clock.fire(); } },
   seasonBlend: (k) => { seasonK = k; },

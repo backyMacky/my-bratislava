@@ -38,8 +38,8 @@ void main(){
   if(tint==8){ wall=vec3(.52,.74,.89); roof=vec3(.24,.46,.69); wf=.28; wfh=.46; glass=0.; }
   float up=N.y, spec=0.; vec3 alb; vec3 emit=vec3(0.); float ao=1.;
   if(up>.32){ alb=roof*(.9+.2*r3); float pitched=1.-smoothstep(.93,.985,up);
-    // warm terracotta clay tiles on pitched historic/brick/stone/civic roofs, slate on wood
-    if(pitched>.25&&(st==1||st==2||st==3||st==7)){ vec3 terra=pick(vec3(.56,.26,.17),vec3(.62,.31,.19),vec3(.49,.23,.16),vec3(.58,.34,.22),r2); alb=mix(alb,terra,pitched*.72); }
+    // warm terracotta clay tiles on pitched historic/brick/stone/civic roofs, slate on wood (keep Blue Church tint==8 blue!)
+    if(pitched>.25&&tint!=8&&(st==1||st==2||st==3||st==7)){ vec3 terra=pick(vec3(.56,.26,.17),vec3(.62,.31,.19),vec3(.49,.23,.16),vec3(.58,.34,.22),r2); alb=mix(alb,terra,pitched*.72); }
     float rn=noise(vP.xz*.07+r); alb*=.92+.14*rn;
     if(pitched>.5&&px<.85){ float tileV=fract(vP.y*2.8), tileU=fract((vP.x+vP.z)*.95+floor(vP.y*2.8)*.37); float tileShade=.91+.12*smoothstep(.1,.85,tileV)*(.94+.08*step(.5,tileU)); alb*=mix(1.,tileShade,smoothstep(.85,.18,px)); }
     if(pitched<.5&&st!=0&&st!=8){ float g=h21(floor(vP.xz/5.)+r*91.); float grav=noise(vP.xz*.42+r*7.); alb*=.95+.10*grav; alb=mix(alb,alb*.72,step(.93,g)*smoothstep(3.5,.8,px)); } ao=1.;

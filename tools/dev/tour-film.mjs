@@ -48,7 +48,8 @@ async function readmeCopy(src, dst) {
   const secs = await new Promise((r) => { const t = spawn(ff.replace(/ffmpeg$/, 'ffprobe'), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], { stdio: ['ignore', 'pipe', 'ignore'] }); let o = ''; t.stdout.on('data', (d) => (o += d)); t.on('close', () => r(+o || 0)); });
   if (!secs) throw new Error(`cannot read ${src}`);
   const kbps = Math.floor((README_MB * 8 * 1024) / secs * 0.97), log = join(tmpdir(), `tour-readme-${process.pid}`), vf = 'scale=960:540:flags=lanczos,fps=30';
-  await run(['-y', '-loglevel', 'error', '-i', src, '-vf', vf, '-an', '-c:v', 'libx264', '-preset', 'veryslow', '-b:v', `${kbps}k`, '-pass', '1', '-passlogfile', log, '-f', 'mp4', '/dev/null']);
+  const nullOut = process.platform === 'win32' ? 'NUL' : '/dev/null';
+  await run(['-y', '-loglevel', 'error', '-i', src, '-vf', vf, '-an', '-c:v', 'libx264', '-preset', 'veryslow', '-b:v', `${kbps}k`, '-pass', '1', '-passlogfile', log, '-f', 'mp4', nullOut]);
   await run(['-y', '-loglevel', 'error', '-i', src, '-vf', vf, '-an', '-c:v', 'libx264', '-preset', 'veryslow', '-b:v', `${kbps}k`, '-pass', '2', '-passlogfile', log, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', dst]);
   for (const f of [`${log}-0.log`, `${log}-0.log.mbtree`]) rmSync(f, { force: true });
   const mb = statSync(dst).size / 1048576; console.log('wrote', dst, mb.toFixed(1) + ' MB'); if (mb >= 10) console.log('  over 10 MB: GitHub will refuse it');

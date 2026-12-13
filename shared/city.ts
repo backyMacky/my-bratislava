@@ -77,8 +77,9 @@ export interface City {
   /**
    * Named models a click should open even when the baked shell under them is a generic box.
    * `r` is metres from (x, z). `credit` is the model maker, shown on the card.
+   * Optional `wk` ([Qid, name, hasArticle, hasPhoto]) and `hist` populate Wikipedia & historical facts on the card.
    */
-  models?: { name: string; x: number; z: number; r: number; h: number; credit: string }[];
+  models?: { name: string; x: number; z: number; r: number; h: number; credit: string; wk?: [string, string, number, number]; hist?: { y?: number; style?: string; by?: string; listed?: string } }[];
   /**
    * Ground kept clear of trees, as [west, north, east, south] boxes in the bake frame (metres east and north of the
    * centre). For a landmark's drive or forecourt the tree scatter filled with trees that stand nowhere near it.
@@ -182,7 +183,7 @@ export interface City {
   /** Display units for weather in the masthead ('imperial' default, or 'metric' for °C and km/h). */
   units?: 'imperial' | 'metric';
   /** Procedural architectural 3D landmarks seated on terrain with full PBR lighting, shadows, and reflections. */
-  monuments?: { kind: 'castle' | 'ufo-bridge' | 'arch-bridge' | 'tv-tower' | 'pyramid' | 'cathedral-spire' | 'obelisk'; name: string; x: number; z: number; rot?: number; scale?: number }[];
+  monuments?: { kind: 'castle' | 'devin-castle' | 'ufo-bridge' | 'arch-bridge' | 'tv-tower' | 'pyramid' | 'cathedral-spire' | 'obelisk'; name: string; x: number; z: number; rot?: number; scale?: number }[];
   /**
    * Optional products baked beside the tiles. Each is fetched only when true.
    * A city that does not bake them leaves the flag false so the page does not 404.

@@ -322,18 +322,53 @@ function pyramidParts(): Part[] {
 /** Hilltop stone colonnade and soaring granite obelisk (Slavín). */
 function obeliskParts(): Part[] {
   const STONE: [number, number, number] = [0.86, 0.85, 0.82];
+  const DARK: [number, number, number] = [0.30, 0.30, 0.29];
   const BRONZE: [number, number, number] = [0.35, 0.33, 0.28];
+  const parts: Part[] = [
+    { g: box(40, 3.5, 32, 0, 1.75, 0), col: STONE, emit: [0.24, 0.21, 0.16], fx: 2 },
+    { g: box(22, 8.5, 16, 0, 7.75, 0), col: DARK },
+    { g: box(26, 1.8, 20, 0, 12.6, 0), col: STONE, emit: [0.34, 0.30, 0.22], fx: 2 },
+    { g: cyl(1.3, 3.2, 39.5, 4, 0, 33.2, 0), col: STONE, emit: [0.55, 0.48, 0.34], fx: 2 },
+    { g: cyl(0.8, 1.1, 8, 8, 0, 56.8, 0), col: BRONZE, emit: [0.35, 0.30, 0.18], fx: 3 },
+  ];
+  for (const x of [-11.5, -7, -2.5, 2.5, 7, 11.5]) {
+    for (const z of [-8.5, 8.5]) parts.push({ g: cyl(0.55, 0.65, 8.5, 8, x, 7.75, z), col: STONE, emit: [0.30, 0.26, 0.20], fx: 2 });
+  }
+  return parts;
+}
+
+/** Cliff-top medieval ruins of Devín Castle & Maiden Tower (Panenská veža) above the Danube-Morava confluence. */
+function devinCastleParts(): Part[] {
+  const ROCK: [number, number, number] = [0.64, 0.60, 0.54];
+  const ROCK2: [number, number, number] = [0.56, 0.52, 0.47];
+  const STONE: [number, number, number] = [0.76, 0.72, 0.64];
+  const DARK: [number, number, number] = [0.58, 0.54, 0.48];
+  const ROOF: [number, number, number] = [0.62, 0.28, 0.20];
   return [
-    { g: box(36, 5, 28, 0, 2.5, 0), col: STONE, emit: [0.28, 0.24, 0.18], fx: 2 },
-    { g: box(24, 9, 18, 0, 9.5, 0), col: STONE, emit: [0.38, 0.34, 0.24], fx: 2 },
-    { g: cyl(1.3, 3.2, 39.5, 4, 0, 33.5, 0), col: STONE, emit: [0.55, 0.48, 0.34], fx: 2 },
-    { g: cyl(0.8, 1.1, 8, 8, 0, 57, 0), col: BRONZE, emit: [0.35, 0.30, 0.18], fx: 3 },
+    // Limestone cliff outcrop & stepped crag
+    { g: cyl(28, 42, 16, 8, 0, 6, 0), col: ROCK },
+    { g: cyl(19, 27, 14, 7, -4, 17, 2), col: ROCK2 },
+    { g: cyl(8, 13, 18, 7, -28, 8, 10), col: ROCK },
+    // Upper castle keep & palace ruins (warm night floodlight)
+    { g: box(26, 11, 16, -2, 26, 0), col: STONE, emit: [0.46, 0.35, 0.20], fx: 2 },
+    { g: box(12, 16, 12, 6, 30, -2), col: STONE, emit: [0.50, 0.38, 0.22], fx: 2 },
+    { g: box(28, 3.2, 2, -2, 32.5, 7.2), col: DARK },
+    { g: box(2, 5.5, 16, -14, 30, 0), col: DARK },
+    // Middle terrace curtain walls & bastion
+    { g: box(44, 7, 3.2, 8, 18, 13), col: STONE, emit: [0.34, 0.26, 0.16], fx: 2 },
+    { g: box(3.2, 7, 28, 28, 18, 0), col: STONE, emit: [0.34, 0.26, 0.16], fx: 2 },
+    { g: cyl(5.5, 6, 10, 10, 28, 19, 13), col: STONE, emit: [0.38, 0.28, 0.18], fx: 2 },
+    { g: box(38, 6.5, 3, 6, 17, -14), col: DARK },
+    // Iconic Maiden Tower (Panenská veža) on western cliff pinnacle
+    { g: cyl(2.6, 3.1, 15, 10, -28, 22, 10), col: STONE, emit: [0.52, 0.39, 0.22], fx: 2 },
+    { g: cyl(0, 3.2, 5.5, 10, -28, 32, 10), col: ROOF },
   ];
 }
 
 function buildParts(kind: Spec['kind']): Part[] {
   switch (kind) {
     case 'castle': return castleParts();
+    case 'devin-castle': return devinCastleParts();
     case 'ufo-bridge': return ufoBridgeParts();
     case 'arch-bridge': return archBridgeParts();
     case 'tv-tower': return tvTowerParts();

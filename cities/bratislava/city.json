@@ -68,7 +68,8 @@
     { "kind": "arch-bridge", "name": "Most Apollo", "x": 1523, "z": 660, "rot": -0.117 },
     { "kind": "cathedral-spire", "name": "St. Martin's Cathedral", "x": -253, "z": 189, "rot": -0.15 },
     { "kind": "tv-tower", "name": "Kamzík TV Tower", "x": -1005, "z": -4303 },
-    { "kind": "obelisk", "name": "Slavín War Memorial", "x": -641, "z": -1123, "rot": -0.3 }
+    { "kind": "obelisk", "name": "Slavín War Memorial", "x": -641, "z": -1123, "rot": -0.3 },
+    { "kind": "devin-castle", "name": "Devín Castle", "x": -9682, "z": -3336, "rot": 0.45 }
   ],
   "products": { "future": false, "tours": false, "past": false, "overlays": false, "years": false },
   "places": [
@@ -110,17 +111,23 @@
     ["Zlaté piesky", 6013, 4470]
   ],
   "models": [
-    { "name": "Bratislava Castle", "x": -588, "z": 189, "r": 140, "h": 47, "credit": "OpenStreetMap & Overture Maps" },
-    { "name": "Most SNP (UFO Tower)", "x": -260, "z": 812, "r": 95, "h": 95, "credit": "OpenStreetMap & Overture Maps" },
-    { "name": "St. Martin's Cathedral", "x": -253, "z": 189, "r": 65, "h": 85, "credit": "OpenStreetMap & Overture Maps" },
-    { "name": "Michael's Gate", "x": -97, "z": -156, "r": 35, "h": 51, "credit": "OpenStreetMap & Overture Maps" },
-    { "name": "Grassalkovich Palace", "x": -22, "z": -645, "r": 90, "h": 24, "credit": "OpenStreetMap & Overture Maps" },
-    { "name": "Slovak Radio Building", "x": 461, "z": -1179, "r": 80, "h": 80, "credit": "OpenStreetMap & Overture Maps" },
-    { "name": "Slavín War Memorial", "x": -633, "z": -1123, "r": 70, "h": 52, "credit": "OpenStreetMap & Overture Maps" },
-    { "name": "Kamzík TV Tower", "x": -1005, "z": -4303, "r": 65, "h": 194, "credit": "OpenStreetMap & Overture Maps" },
-    { "name": "Eurovea Tower", "x": 1064, "z": 378, "r": 85, "h": 168, "credit": "OpenStreetMap & Overture Maps" },
-    { "name": "Blue Church", "x": 647, "z": 44, "r": 45, "h": 37, "credit": "OpenStreetMap & Overture Maps" },
-    { "name": "Devín Castle", "x": -9682, "z": -3336, "r": 160, "h": 35, "credit": "OpenStreetMap & Overture Maps" }
+    { "name": "Bratislava Castle", "x": -600, "z": 170, "r": 120, "h": 47, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q593311", "Bratislava Castle", 1, 1], "hist": { "y": 907, "style": "Baroque / Renaissance", "listed": "National Cultural Monument of Slovakia" } },
+    { "name": "Most SNP (UFO Tower)", "x": -269, "z": 771, "r": 85, "h": 95, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q837291", "Most SNP", 1, 1], "hist": { "y": 1972, "style": "Modernist cable-stayed bridge", "by": "Jozef Lacko, Ladislav Kušnír, Ivan Slameň", "listed": "National Cultural Monument of Slovakia" } },
+    { "name": "Most Apollo", "x": 1523, "z": 660, "r": 110, "h": 36, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q619058", "Apollo Bridge", 1, 1], "hist": { "y": 2005, "style": "Steel tied-arch bridge", "by": "Miroslav Maťaščík" } },
+    { "name": "St. Martin's Cathedral", "x": -253, "z": 189, "r": 65, "h": 85, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q321586", "St. Martin's Cathedral, Bratislava", 1, 1], "hist": { "y": 1452, "style": "Gothic / Neo-Gothic", "listed": "National Cultural Monument of Slovakia" } },
+    { "name": "Michael's Gate", "x": -107, "z": -147, "r": 35, "h": 51, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1054217", "Michael's Gate", 1, 1], "hist": { "y": 1300, "style": "Medieval / Baroque", "listed": "National Cultural Monument of Slovakia" } },
+    { "name": "Grassalkovich Palace", "x": -22, "z": -645, "r": 90, "h": 24, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q737950", "Grassalkovich Palace", 1, 1], "hist": { "y": 1760, "style": "Rococo / Late Baroque", "by": "Anton Mayerhofer", "listed": "Seat of the President of Slovakia" } },
+    { "name": "Slovak Radio Building", "x": 428, "z": -1135, "r": 80, "h": 80, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1584967", "Slovak Radio Building", 1, 1], "hist": { "y": 1983, "style": "Brutalist inverted pyramid", "by": "Štefan Svetko, Štefan Ďurkovič, Barnabáš Kissling", "listed": "National Cultural Monument of Slovakia" } },
+    { "name": "National Bank of Slovakia", "x": 511, "z": -1071, "r": 70, "h": 112, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q2379440", "National Bank of Slovakia", 1, 1], "hist": { "y": 2002, "style": "High-tech modern", "by": "Martin Kusý, Pavol Paňák" } },
+    { "name": "Slavín War Memorial", "x": -641, "z": -1123, "r": 70, "h": 52, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1357731", "Slavín (Bratislava)", 1, 1], "hist": { "y": 1960, "style": "Monumental memorial", "by": "Ján Svetlík", "listed": "National Cultural Monument of Slovakia" } },
+    { "name": "Kamzík TV Tower", "x": -1005, "z": -4303, "r": 65, "h": 194, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1518393", "Kamzík TV Tower", 1, 1], "hist": { "y": 1975, "style": "Modernist broadcast tower", "by": "Stanislav Májek, Jakub Tomašák" } },
+    { "name": "Eurovea Tower", "x": 1409, "z": 446, "r": 70, "h": 168, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q107582727", "Eurovea Tower", 1, 1], "hist": { "y": 2023, "style": "Contemporary skyscraper", "by": "GFI Architects" } },
+    { "name": "Blue Church", "x": 638, "z": 48, "r": 45, "h": 37, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q579043", "Blue Church", 1, 1], "hist": { "y": 1913, "style": "Hungarian Secession / Art Nouveau", "by": "Ödön Lechner", "listed": "National Cultural Monument of Slovakia" } },
+    { "name": "Primate's Palace", "x": 112, "z": -33, "r": 45, "h": 22, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q782532", "Primate's Palace, Bratislava", 1, 1], "hist": { "y": 1781, "style": "Neoclassical", "by": "Melchior Hefele", "listed": "National Cultural Monument of Slovakia" } },
+    { "name": "Slovak National Theatre", "x": 982, "z": 411, "r": 80, "h": 28, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q739434", "Slovak National Theatre", 1, 1], "hist": { "y": 2007, "style": "Postmodern theatre", "by": "Martin Kusý, Pavol Paňák, Peter Bauer" } },
+    { "name": "Incheba Expo", "x": -616, "z": 1149, "r": 90, "h": 86, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1786557", "Incheba", 1, 1], "hist": { "y": 1989, "style": "Late Modernist exhibition centre", "by": "Vladimír Dedeček" } },
+    { "name": "Tehelné pole", "x": 2121, "z": -2202, "r": 120, "h": 32, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1093561", "Tehelné pole", 1, 1], "hist": { "y": 2019, "style": "Modern football stadium" } },
+    { "name": "Devín Castle", "x": -9682, "z": -3336, "r": 160, "h": 35, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1054341", "Devín Castle", 1, 1], "hist": { "y": 864, "style": "Medieval hilltop fortress", "listed": "National Cultural Monument of Slovakia" } }
   ],
   "showcase": {
     "preview": "summer",

@@ -153,7 +153,11 @@ export class App {
     // some models are named by their address in capitals: the record's spelling of it reads better
     const r = s.rec, hood = this.hoodAt(s.x, s.z), plain = /^\d/.test(s.name) && s.name === s.name.toUpperCase() ? '' : s.name, title = plain || r?.l?.[0] || r?.h?.[0] || r?.a || s.name || 'Building', n = (v: number) => Math.round(v).toLocaleString('en-US');
     const link = (text: string, url?: string | null) => (url && safeUrl(url) ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text) : text);
-    const rows: (Node | null)[] = [this.row('Height', `${Math.round((s.top - s.base) * 3.281)} ft`), s.base > -2 ? this.row('Ground', `${Math.round(s.base * 3.281)} ft above sea level`) : null];
+    const metric = CITY.units === 'metric';
+    const rows: (Node | null)[] = [
+      this.row('Height', metric ? `${Math.round(s.top - s.base)} m` : `${Math.round((s.top - s.base) * 3.281)} ft`),
+      s.base > -2 ? this.row('Ground', metric ? `${Math.round(s.base)} m above sea level` : `${Math.round(s.base * 3.281)} ft above sea level`) : null,
+    ];
     // a full record is long, so it is told in parts: the building, who holds it, its past, its energy and what is planned
     const parts: [string, (Node | null)[]][] = [];
     if (r) {
@@ -198,7 +202,15 @@ export class App {
   }
   private async extra(s: Sel) {
     const p = this.where(s); if (!p || s.t === 'obs') return; const box = h('div', { class: 'async' }); this.panel.append(box);
-    if (s.t === 'building' && s.id && !s.rec) void recordOf(s.id).then((r) => { if (r && this.sel === s) { s.rec = r.rec; s.recMeta = r.meta; this.refreshPanel(false); if (r.rec.wk) void this.wiki(r.rec.wk, box, () => this.sel === s); } }); const e = s.t === 'entity' ? this.live.entities.get(s.id) : null;
+    if (s.t === 'building') {
+      if (s.rec?.wk) void this.wiki(s.rec.wk, box, () => this.sel === s);
+      else if (s.id && !s.rec) void recordOf(s.id).then((r) => { if (r && this.sel === s) { s.rec = r.rec; s.recMeta = r.meta; this.refreshPanel(false); if (r.rec.wk) void this.wiki(r.rec.wk, box, () => this.sel === s); } });
+    }
+    if (s.t === 'place') {
+      const lm = (CITY.models ?? []).find((m) => m.name === s.name || Math.hypot(m.x - s.x, m.z - s.z) < m.r);
+      if (lm?.wk) void this.wiki(lm.wk, box, () => this.sel === s);
+    }
+    const e = s.t === 'entity' ? this.live.entities.get(s.id) : null;
     if (e?.kind === 'station' && e.props.stopId) { const draw = async () => { if (!box.isConnected) return; try { const r = await fetch('/api/predictions?stop=' + encodeURIComponent(String(e.props.stopId))); if (r.ok) { const l = (await r.json()) as any[]; box.replaceChildren(h('h3', {}, 'Departures'), ...(l.length ? l.slice(0, 9).map((x) => h('div', { class: 'dep' }, h('i', { style: `--c:${/^#[0-9a-f]{3,8}$/i.test(x.color ?? '') ? x.color : '#888'}` }), h('span', {}, x.headsign ?? x.route), h('b', { class: x.basis === 'scheduled' ? 'sch' : '', title: x.basis === 'scheduled' ? 'Timetable only' : 'Predicted' }, x.status ? h('em', {}, x.status) : null, x.minutes == null ? '' : x.minutes <= 0 ? 'now' : x.minutes < 60 ? `${x.minutes} min` : fTime(x.t ?? Date.now() + x.minutes * 60000)))) : [h('p', { class: 'quiet' }, 'No departures predicted.')])); } } catch { /* shown on next refresh */ } setTimeout(draw, 30000); }; void draw(); return; }
     if (e && MOVING.has(e.kind)) return; const vk = e?.kind === 'venue' ? String(e.props.venue) : null, now = this.clock.now(), evs = [...this.live.events.values()].filter((x) => (vk ? x.props.venue === vk : false)).sort((a, b) => (a.start ?? a.t) - (b.start ?? b.t)).slice(0, 8); if (evs.length) box.append(h('h3', {}, 'On here'), ...evs.map((x) => h('button', { class: 'near', onclick: () => this.select({ t: 'event', id: x.id }) }, h('span', {}, x.title), h('em', {}, x.start ? (x.props.allDay ? fDay(x.start) : fWhen(x.start, now)) : ''))));
     if (!vk && this.clock.isLive) { try { const r = await (await fetch(`/api/near?lat=${toLat(p[1]).toFixed(5)}&lon=${toLon(p[0]).toFixed(5)}&r=320`)).json(), self = 'id' in s ? s.id : ''; const l = [...r.entities.filter((x: Entity) => !MOVING.has(x.kind) && x.id !== self && ['station', 'venue', 'camera', 'gauge', 'bikeshare', 'art'].includes(x.kind)).slice(0, 4), ...r.events.filter((x: CityEvent) => x.id !== self && !['311', 'permit', 'construction', 'crash'].includes(x.kind) && (!x.end || x.end > now)).slice(0, 5)]; if (l.length && box.isConnected) box.append(h('h3', {}, 'Nearby'), ...l.map((x: any) => h('button', { class: 'near', onclick: () => this.select({ t: x.title ? 'event' : 'entity', id: x.id }, true) }, h('span', {}, x.title ?? x.label), h('em', {}, `${x.d} m`)))); } catch { /* optional */ } }
@@ -239,7 +251,16 @@ export class App {
       for (const m of CITY.models ?? []) {
         const w = landmarkScore(q, m.name, landmarkSearchAliases(m.name));
         if (!w) continue;
-        add(m.name, 'Landmark', w * 2.6, () => { this.select({ t: 'place', name: m.name, kind: 'Landmark', x: m.x, z: m.z }, true); });
+        add(m.name, 'Landmark', w * 2.6, () => {
+          const base = this.en.city.height(m.x, m.z);
+          const hm = m.hist;
+          const rec = m.wk || hm ? {
+            ...(hm?.y ? { y: hm.y } : {}),
+            ...(hm ? { h: [m.name, hm.y ?? null, hm.style ?? null, hm.by ?? null, m.wk?.[0] ?? '', hm.listed ?? null] as [string | null, number | null, string | null, string | null, string, string | null] } : {}),
+            ...(m.wk ? { wk: m.wk } : {}),
+          } : undefined;
+          this.select({ t: 'building', name: m.name, x: m.x, z: m.z, top: base + (m.h ?? 30), base, kick: 'Landmark', prov: m.credit ? `Model: © ${m.credit}` : undefined, ...(rec ? { rec } : {}) }, true);
+        });
       }
       for (const ap of listedAirports(CITY)) { const w = airportScore(q, ap); add(ap.name, `${ap.iata} · ${ap.icao}`, w * 2.4, () => this.fly(ap.lon, ap.lat, 4200)); }
       for (const ly of LAYERS) { const w = layerScore(q, ly.id, ly.name); if (!w) continue; add(ly.name, 'Layer', w, () => { ly.on = true; this.layerChange(); const evs = [...this.live.events.values()].filter((e) => layerOfEvent(e)?.id === ly.id); const ev = evs.find((e) => e.lat != null) ?? evs[0]; const en = ev ? undefined : [...this.live.entities.values()].find((e) => layerOfEntity(e)?.id === ly.id); if (ev) { this.select({ t: 'event', id: ev.id }, ev.lat != null); if (ly.note === 'by ward') this.say(this.wardToast(ly)); } else if (en) this.select({ t: 'entity', id: en.id }, true); else if (ly.note === 'by ward') this.say(this.wardToast(ly)); }); }

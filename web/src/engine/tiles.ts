@@ -38,7 +38,7 @@ export class City {
   private queue: Tile[] = []; private inflight = 0; private ready: (() => void)[] = [];
   private keepVec = CITY.monuments?.length
     ? CITY.monuments.slice(0, 8).map((m) => {
-        const r = m.kind === 'castle' ? 58 : m.kind === 'ufo-bridge' ? 34 : m.kind === 'arch-bridge' ? 0 : m.kind === 'pyramid' ? 42 : m.kind === 'cathedral-spire' ? 22 : m.kind === 'obelisk' ? 22 : 18;
+        const r = m.kind === 'castle' ? 58 : m.kind === 'devin-castle' ? 48 : m.kind === 'ufo-bridge' ? 34 : m.kind === 'arch-bridge' ? 0 : m.kind === 'pyramid' ? 42 : m.kind === 'tv-tower' ? 30 : m.kind === 'cathedral-spire' ? 22 : m.kind === 'obelisk' ? 22 : 18;
         return new THREE.Vector4(m.x, m.z, r, r);
       }).filter((v) => v.z > 0)
     : keepFootprints(CITY.models ?? []).map(([x, z, hx, hz]) => new THREE.Vector4(x, z, hx, hz));

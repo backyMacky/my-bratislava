@@ -41,9 +41,11 @@ const city: Plugin = {
       if ((req.url ?? '').split('?')[0] !== '/manifest.webmanifest') return next();
       res.setHeader('content-type', 'application/manifest+json'); res.end(manifest());
     });
-    // the baked tiles, kept gzipped on disk
+    // the baked tiles, kept gzipped on disk (let /city/wiki/* fall through to proxy)
     s.middlewares.use('/city', (req, res, next) => {
-      const p = join(tiles, (req.url ?? '').split('?')[0]);
+      const url = (req.url ?? '').split('?')[0];
+      if (url.startsWith('/wiki/')) return next();
+      const p = join(tiles, url);
       const z = p + '.gz';
       if (existsSync(z)) { res.setHeader('content-encoding', 'gzip'); res.setHeader('content-type', 'application/octet-stream'); createReadStream(z).pipe(res); }
       else if (existsSync(p) && p.includes('.')) { res.setHeader('content-type', p.endsWith('.json') ? 'application/json' : 'application/octet-stream'); createReadStream(p).pipe(res); }
@@ -64,6 +66,6 @@ export default defineConfig({
   root,
   publicDir: join(root, 'static'),
   build: { outDir: out, emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 1200 },
-  server: { port: 5173, host: true, proxy: { '/api': 'http://localhost:8787' } },
+  server: { port: 5173, host: true, proxy: { '/api': 'http://localhost:8787', '/city/wiki': 'http://localhost:8787' } },
   plugins: [city],
 });
