@@ -69,6 +69,6 @@ export default defineConfig({
   root,
   publicDir: join(root, 'static'),
   build: { outDir: out, emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 1200 },
-  server: { port: 5173, host: true, proxy: { '/api': 'http://localhost:8787', '/city/wiki': 'http://localhost:8787' } },
+  server: { port: 5173, host: '127.0.0.1', proxy: { '/api': 'http://localhost:8787', '/city/wiki': 'http://localhost:8787' } },
   plugins: [city],
 });

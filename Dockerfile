@@ -21,7 +21,7 @@ FROM node:22-slim
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates gosu && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ARG CITY=bratislava
-ENV NODE_ENV=production CITY=$CITY DATA_DIR=data NODE_OPTIONS=--max-old-space-size=640
+ENV NODE_ENV=production CITY=$CITY HOST=0.0.0.0 DATA_DIR=data NODE_OPTIONS=--max-old-space-size=640
 COPY --from=build --chown=node:node /app/package.json ./
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
