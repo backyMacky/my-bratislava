@@ -141,12 +141,27 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
     case '/api/snapshot': { const raw = streams.snapshot().raw; return body(res, await cachedBody('snap', 2000, () => gz(raw, { level: 4 })), 'no-store'); }
     case '/api/health': {
       const up = runners.filter((r) => r.health.state === 'ok').length;
-      return send(req, res, { ok: up > 0, sources: { ok: up, total: runners.length }, entities: store.entities.size, events: store.events.size, viewers: streams.size, uptimeS: Math.round(process.uptime()), rssMb: Math.round(process.memoryUsage().rss / 1e6) });
+      return send(req, res, { ok: up > 0 });
     }
     case '/api/sources': {
       return body(res, await cachedBody('sources', 10000, () => {
         const past = new Map((db?.health() ?? []).map((h) => [h.id, h]));
-        return gz(JSON.stringify(sourcesForPanel(registry).map((r) => { const h = store.health.get(r.id), p = past.get(r.id); return { ...r, health: h ?? null, lastSuccess: h?.lastSuccess ?? p?.last_success ?? null, reliability: p && p.ok + p.fail ? p.ok / (p.ok + p.fail) : null }; })));
+        return gz(JSON.stringify(sourcesForPanel(registry).map((r) => {
+          const h = store.health.get(r.id), p = past.get(r.id);
+          return {
+            id: r.id,
+            name: r.name,
+            provider: r.provider,
+            category: r.category,
+            class: r.class,
+            status: r.status,
+            license: r.license,
+            updateFrequency: r.updateFrequency,
+            health: h ? { state: h.state, lastSuccess: h.lastSuccess, entities: h.entities, events: h.events } : null,
+            lastSuccess: h?.lastSuccess ?? p?.last_success ?? null,
+            reliability: p && p.ok + p.fail ? p.ok / (p.ok + p.fail) : null,
+          };
+        })));
       }), 'public, max-age=10');
     }
     case '/api/near': {
