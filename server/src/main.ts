@@ -22,7 +22,7 @@ import { Intelligence } from './intel/engine.ts';
 
 loadEnv(); installLog(); startWatchdog();
 const gz = promisify(gzip);
-const PORT = +(process.env.PORT ?? 8787), HOST = process.env.HOST ?? '0.0.0.0';
+const PORT = +(process.env.PORT ?? 8787), HOST = process.env.HOST ?? '127.0.0.1';
 const DATA = join(ROOT, process.env.DATA_DIR ?? 'data');
 const FRAME_HOURS = +(process.env.FRAME_HOURS ?? 48), EVENT_DAYS = +(process.env.EVENT_DAYS ?? 30), FRAME_MS = 15000;
 
