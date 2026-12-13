@@ -7,6 +7,8 @@ export interface RoadSeg {
   x0: number; y0: number; z0: number;
   x1: number; y1: number; z1: number;
   len: number;
+  /** continuous along-road distance in metres from baked ribbon */
+  s0: number; s1: number;
   /** unit tangent along the road */
   tx: number; tz: number;
   /** unit right normal (-tz, tx) */
@@ -156,9 +158,9 @@ export class Traffic {
 
   constructor(private en: Engine) {
     this.pools = [
-      makePool(sedanGeo(), 900),
-      makePool(suvGeo(), 550),
-      makePool(vanGeo(), 220),
+      makePool(sedanGeo(), 1400),
+      makePool(suvGeo(), 850),
+      makePool(vanGeo(), 350),
     ];
     for (const p of this.pools) {
       this.group.add(p.mesh);
@@ -177,9 +179,9 @@ export class Traffic {
     const focus = this.en.rig.focus;
     const maxR = Math.min(3400, Math.max(1100, this.en.rig.pose.dist * 1.15));
     const maxR2 = maxR * maxR;
-    const density = U.uTraffic.value;
+    const density = Math.max(0.28, U.uTraffic.value);
     // Slight miniature exaggeration when zoomed out so cars stay crisp and readable
-    const ex = Math.min(1.85, Math.max(1.0, 0.85 + this.en.rig.pose.dist / 3600));
+    const ex = Math.min(1.9, Math.max(1.05, 0.9 + this.en.rig.pose.dist / 3200));
     this.scl.set(ex, ex, ex);
 
     for (const p of this.pools) p.n = 0;
@@ -187,34 +189,33 @@ export class Traffic {
     const segs = this.en.city.activeRoads(focus.x, focus.z, maxR2);
     for (let si = 0; si < segs.length; si++) {
       const s = segs[si];
-      const hw = s.w * 0.5;
       const nLanes = Math.max(1, s.lanes);
-      const laneW = (s.w - (s.cls === 32 ? 2.0 : 1.4)) / nLanes;
-      const baseSpeed = s.cls === 32 ? 22 : s.cls === 31 ? 12.5 : 7.5;
-      const baseGap = s.cls === 32 ? 44 : s.cls === 31 ? 40 : 62;
-      const spawnProb = density * (s.cls === 32 ? 0.92 : s.cls === 31 ? 0.68 : 0.36);
+      const laneW = Math.max(2.6, (s.w - (s.cls === 32 ? 2.0 : 1.4)) / nLanes);
+      const baseSpeed = s.cls === 32 ? 22 : s.cls === 31 ? 13 : 8;
+      const baseGap = s.cls === 32 ? 36 : s.cls === 31 ? 34 : 52;
+      const spawnProb = density * (s.cls === 32 ? 0.95 : s.cls === 31 ? 0.78 : 0.44);
 
       for (let ln = 0; ln < nLanes; ln++) {
         // Right-hand driving: lanes >= nLanes/2 travel forward (+1), others backward (-1)
         const dir = s.oneway ? 1 : ln >= nLanes * 0.5 ? 1 : -1;
-        const speed = baseSpeed * (0.86 + 0.28 * h1(s.seed + ln * 13.7));
+        const speed = baseSpeed * (0.88 + 0.24 * h1(s.seed + ln * 13.7));
         const offset = -laneW * nLanes * 0.5 + (ln + 0.5) * laneW;
-        // Phase along segment in metres
-        const phase = dir > 0 ? time * speed : -time * speed;
-        const kStart = Math.floor(-phase / baseGap);
-        const kEnd = Math.floor((s.len - phase) / baseGap);
+        // Continuous world-along position so cars glide seamlessly across curves, bridges, and tile seams
+        const travel = dir * time * speed;
+        const kStart = Math.floor((s.s0 - travel) / baseGap) - 1;
+        const kEnd = Math.ceil((s.s1 - travel) / baseGap) + 1;
         const pitch = Math.atan2(dir * (s.y1 - s.y0), s.len);
         const yaw = Math.atan2(-(dir * s.tx), -(dir * s.tz));
 
         for (let k = kStart; k <= kEnd; k++) {
           const cid = s.seed * 97 + ln * 31 + k * 7.3;
           if (h1(cid) > spawnProb) continue;
-          const along = k * baseGap + phase + (h1(cid + 1.9) - 0.5) * baseGap * 0.32;
-          if (along < 1.5 || along > s.len - 1.5) continue;
+          const carS = k * baseGap + travel + (h1(cid + 1.9) - 0.5) * baseGap * 0.30;
+          if (carS < s.s0 || carS >= s.s1) continue;
 
-          const u = along / s.len;
+          const u = (carS - s.s0) / (s.s1 - s.s0);
           const x = s.x0 + (s.x1 - s.x0) * u + s.rx * offset;
-          const y = s.y0 + (s.y1 - s.y0) * u + 0.06;
+          const y = s.y0 + (s.y1 - s.y0) * u + 0.12;
           const z = s.z0 + (s.z1 - s.z0) * u + s.rz * offset;
 
           const kindRoll = h1(cid + 5.1);

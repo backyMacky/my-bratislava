@@ -217,14 +217,17 @@ export class City {
    */
   private streetDir = new Map<number, { a: number; w: number }>();
   private learnStreets(t: Tile, p: Int16Array, a: Uint8Array, bridge = false) {
-    const CELL = 16, n = p.length / 4, k = 1 / SC;
+    const CELL = 16, n = p.length / 4, k = 1 / 16;
     const segs: RoadSeg[] = ((t as any).roads ??= []);
     for (let i = 0; i + 3 < n; i += 2) {
       const m = a[i * 4], w8 = a[i * 4 + 2], info = a[i * 4 + 3];
-      if (m < 29 || m > 32 || a[(i + 2) * 4] !== m || a[i * 4 + 1] !== 0 || a[(i + 1) * 4 + 1] !== 255) continue;
+      if (m < 29 || m > 32 || a[(i + 2) * 4] !== m || a[i * 4 + 1] !== 0 || a[(i + 1) * 4 + 1] !== 255 || a[(i + 2) * 4 + 1] !== 0 || a[(i + 3) * 4 + 1] !== 255) continue;
       const cx = (p[i * 4] + p[(i + 1) * 4]) * 0.5 * k + t.cx, cy = (p[i * 4 + 1] + p[(i + 1) * 4 + 1]) * 0.5 * k, cz = (p[i * 4 + 2] + p[(i + 1) * 4 + 2]) * 0.5 * k + t.cz;
       const nx = (p[(i + 2) * 4] + p[(i + 3) * 4]) * 0.5 * k + t.cx, ny = (p[(i + 2) * 4 + 1] + p[(i + 3) * 4 + 1]) * 0.5 * k, nz = (p[(i + 2) * 4 + 2] + p[(i + 3) * 4 + 2]) * 0.5 * k + t.cz;
       const dx = nx - cx, dz = nz - cz, len2 = dx * dx + dz * dz; if (len2 < 1 || len2 > 400 * 400) continue;
+      const len = Math.sqrt(len2);
+      const s0 = p[i * 4 + 3] * 0.25, s1 = p[(i + 2) * 4 + 3] * 0.25;
+      if (Math.abs((s1 - s0) - len) > 3.5) continue;
       const ang = Math.atan2(dz, dx);
       if (!bridge) {
         for (let f = 0; f <= 1; f += 0.25) {
@@ -232,12 +235,12 @@ export class City {
           if (!o || w8 > o.w) this.streetDir.set(key, { a: ang, w: w8 });
         }
       }
-      if (m >= 30 && m <= 32 && info < 250 && len2 >= 36 && len2 <= 220 * 220) {
-        const len = Math.sqrt(len2), tx = dx / len, tz = dz / len;
+      if (m >= 30 && m <= 32 && info < 250 && len >= 2 && len <= 220) {
+        const tx = dx / len, tz = dz / len;
         segs.push({
-          x0: cx, y0: cy, z0: cz, x1: nx, y1: ny, z1: nz, len, tx, tz, rx: -tz, rz: tx,
+          x0: cx, y0: cy, z0: cz, x1: nx, y1: ny, z1: nz, len, s0, s1, tx, tz, rx: -tz, rz: tx,
           cls: m, w: Math.max(5, w8 * 0.25), lanes: Math.max(1, info & 15), oneway: !!(info & 16),
-          seed: Math.abs((t.tx * 73856093) ^ (t.ty * 19349663) ^ (i * 83492791)) % 100000,
+          seed: (m * 1009 + w8 * 37 + info * 7) % 100000,
         });
       }
     }
