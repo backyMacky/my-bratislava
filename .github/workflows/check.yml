@@ -88,8 +88,9 @@ jobs:
           node -e "const h=require('./health.json'); const k=Object.keys(h).sort().join(','); if (k !== 'ok') { console.error('\/api/health publishes more than ok:', k); process.exit(1); } if (h.ok !== false) { console.error('feeds were not switched off, or health is not honest about it'); process.exit(1); }"
           title=$(node -p "require('./cities/dc/city.json').title")
           curl -fsS localhost:8787/ | grep -q "<title>$title</title>"
-          # No internal fields, and at least ten rows: the exact count belongs to the city, so it is not pinned here.
-          curl -fsS --compressed localhost:8787/api/sources | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s), keys=['class','status','coverage','docs','endpoint','tested','limitations','adapter','observedLatency','rateLimit','auth','pricing'], leak=keys.filter(k=>j.some(r=>k in r)); if (leak.length) { console.error('/api/sources publishes internal fields:', leak.join(',')); process.exit(1); } if (j.length < 10) { console.error('/api/sources lists only', j.length, 'sources'); process.exit(1); } })"
+          # No registry internals, and at least ten rows: the exact count belongs to the city, so it is not pinned here.
+          # class/status/updateFrequency are read by the panel; the licence and caveat text is not served.
+          curl -fsS --compressed localhost:8787/api/sources | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s), keys=['coverage','docs','endpoint','tested','limitations','adapter','observedLatency','rateLimit','auth','pricing','license','activation'], leak=keys.filter(k=>j.some(r=>k in r)); if (leak.length) { console.error('/api/sources publishes internal fields:', leak.join(',')); process.exit(1); } if (j.length < 10) { console.error('/api/sources lists only', j.length, 'sources'); process.exit(1); } })"
           # The log is the only evidence left of what was switched off: every adapter skipped and no loading problem.
           if docker logs app 2>&1 | grep -iE "failed to load|duplicate adapter|has no registry record"; then echo "::error::the server logged a loading problem"; exit 1; fi
           if ! docker logs app 2>&1 | grep -qE '^0 adapters, [1-9][0-9]* registry records$'; then echo "::error::DISABLE_ADAPTERS did not switch every feed off"; exit 1; fi
