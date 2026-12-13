@@ -69,6 +69,12 @@ Every source is documented in [`cities/bratislava/DATA_SOURCES.md`](cities/brati
 | `cities/bratislava/registry/sources.json` | Source records for all Bratislava feeds |
 | `cities/bratislava/DATA_SOURCES.md` | Summary of baked and live Bratislava sources |
 
+## Provenance & history
+
+The Forgejo mirror keeps a clean single-commit snapshot of the current codebase. For the full commit history (starting from the initial Bratislava plug-in commit `7c9ccae`) and upstream lineage:
+- **GitHub fork (full Bratislava commit history)**: [`backyMacky/my-bratislava`](https://github.com/backyMacky/my-bratislava)
+- **Upstream engine**: [`asbadatala/living-dc`](https://github.com/asbadatala/living-dc)
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE) (Living Boston contributors, Ankit Badatala, and Living Bratislava contributors).
