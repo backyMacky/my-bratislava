@@ -82,9 +82,13 @@ jobs:
           for i in $(seq 1 30); do curl -fsS localhost:8787/healthz >/dev/null 2>&1 && break; sleep 2; done
           curl -fsS localhost:8787/healthz
           curl -fsS localhost:8787/api/health | tee health.json; echo
-          node -e "const h=require('./health.json'); if (h.sources.total !== 0) { console.error('feeds were not switched off'); process.exit(1); }"
+          # With every feed off the server reports ok:false and nothing else. /api/health is public, so it must not
+          # expose source counts, uptime or memory: the keys are checked exactly, not just the values.
+          node -e "const h=require('./health.json'); const k=Object.keys(h).sort().join(','); if (k !== 'ok') { console.error('\/api/health publishes more than ok:', k); process.exit(1); } if (h.ok !== false) { console.error('feeds were not switched off, or health is not honest about it'); process.exit(1); }"
           curl -fsS localhost:8787/ | grep -q '<title>Living DC</title>'
-          test "$(curl -fsS --compressed localhost:8787/api/sources | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s); console.log(j.length>=10 && j.some(r=>r.id==='tide-dc')?'ok':'few')})")" = ok
+          test "$(curl -fsS --compressed localhost:8787/api/sources | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s); const keys=['class','status','coverage','docs','endpoint','tested','limitations','adapter','observedLatency','rateLimit','auth','pricing']; const leak=keys.filter(k=>j.some(r=>k in r)); if (leak.length) console.error('\/api\/sources publishes internal fields:', leak.join(',')); console.log(!leak.length && j.length>=10 && j.some(r=>r.id==='tide-dc')?'ok':'few')})")" = ok
+          # The log is the only evidence left of what was switched off: every adapter skipped and no loading problem.
           if docker logs app 2>&1 | grep -iE "failed to load|duplicate adapter|has no registry record"; then echo "::error::the server logged a loading problem"; exit 1; fi
+          if ! docker logs app 2>&1 | grep -qE '^0 adapters, [1-9][0-9]* registry records$'; then echo "::error::DISABLE_ADAPTERS did not switch every feed off"; exit 1; fi
       - if: always()
         run: docker logs app 2>&1 | tail -20 || true
