@@ -1,8 +1,14 @@
 # Living Bratislava
 
+![Living Bratislava at night over the Danube](cities/bratislava/static/media/social.jpg)
+
 Not affiliated with or endorsed by the City of Bratislava, DPB, SHMÚ, or Slovnaft BAjk. Not for navigation.
 
-**A miniature of Bratislava on the Danube that runs on the real city's data.** Forked from [Living DC](https://github.com/asbadatala/living-dc) by Ankit Badatala and built on [Living Boston](https://github.com/RealMithrandir/living-boston) by Philip Anderson. Part of [Living World](https://world.pja.fyi).
+**A live 3D miniature of Bratislava on the Danube that runs on the real city's open data.** Built as a fun experiment exploring how fast modern AI can build a real-time 3D city twin. Forked from [Living DC](https://github.com/asbadatala/living-dc) by Ankit Badatala and built on [Living Boston](https://github.com/RealMithrandir/living-boston) by Philip Anderson. Part of [Living World](https://world.pja.fyi).
+
+| Daytime: Castle, Most SNP UFO, Incheba & 3D Traffic | Downtown: Eurovea 168 m, Sky Park & Most Apollo |
+|---|---|
+| ![Living Bratislava daytime](cities/bratislava/static/media/poster.jpg) | ![Eurovea and Sky Park](cities/bratislava/static/media/skyline.jpg) |
 
 ## What runs live
 

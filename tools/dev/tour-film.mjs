@@ -28,14 +28,16 @@
 //
 // The tour is the "showcase" section of cities/<city>/city.json: edit its steps, text or timing and run this again.
 // Each run films whatever is live then. A ride step with no real vehicle that fits is skipped, never faked.
-import { launch } from './browser.mjs'; import { spawn } from 'node:child_process'; import { mkdirSync } from 'node:fs'; import { join } from 'node:path';
+import { launch } from './browser.mjs'; import { spawn } from 'node:child_process'; import { mkdirSync, readFileSync } from 'node:fs'; import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+const CITY_ID = process.env.CITY || 'bratislava';
+const CITY_CFG = JSON.parse(readFileSync(`cities/${CITY_ID}/city.json`, 'utf8'));
 const { values: A } = parseArgs({ options: { speed: { type: 'string', default: '1.4' }, full: { type: 'boolean', default: false }, readme: { type: 'boolean', default: false }, 'readme-only': { type: 'string' }, out: { type: 'string', default: 'demo' }, fps: { type: 'string', default: '60' }, url: { type: 'string', default: 'http://localhost:5173/' }, ffmpeg: { type: 'string', default: 'ffmpeg' }, help: { type: 'boolean', short: 'h', default: false } } });
 if (A.help) { const { readFileSync } = await import('node:fs'); console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\nimport ')[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
 const speed = +A.speed, fps = +A.fps, url = A.url, ff = A.ffmpeg, W = 1536, H = 864, DPR = 1.25;
 if (!(speed >= 0.25 && speed <= 4)) { console.error('--speed must be between 0.25 and 4'); process.exit(1); }
 if (!(fps >= 10 && fps <= 120)) { console.error('--fps must be between 10 and 120'); process.exit(1); }
-const SHARE = join(A.out, `living-dc-tour-${speed}x-1080p${fps}.mp4`), FULL = join(A.out, `living-dc-tour-master-1080p${fps}.mp4`);
+const SHARE = join(A.out, `living-${CITY_ID}-tour-${speed}x-1080p${fps}.mp4`), FULL = join(A.out, `living-${CITY_ID}-tour-master-1080p${fps}.mp4`);
 // fail before the 2.5-minute capture, not after it
 { const ok = await new Promise((r) => { const t = spawn(ff, ['-hide_banner', '-encoders'], { stdio: ['ignore', 'pipe', 'ignore'] }); let o = ''; t.stdout.on('data', (d) => (o += d)); t.on('error', () => r(false)); t.on('close', () => r(/libx264/.test(o))); }); if (!ok) { console.error(`${ff} is missing or has no libx264 (on a Mac: brew install ffmpeg, or brew reinstall ffmpeg)`); process.exit(1); } }
 // The README copy: 960x540, 30 fps, two-pass at a bitrate that lands under GitHub's 10 MB drag-and-drop limit.
@@ -51,7 +53,7 @@ async function readmeCopy(src, dst) {
   for (const f of [`${log}-0.log`, `${log}-0.log.mbtree`]) rmSync(f, { force: true });
   const mb = statSync(dst).size / 1048576; console.log('wrote', dst, mb.toFixed(1) + ' MB'); if (mb >= 10) console.log('  over 10 MB: GitHub will refuse it');
 }
-const README = (speedTag) => join(A.out, `living-dc-tour-${speedTag}x-540p30-readme.mp4`);
+const README = (speedTag) => join(A.out, `living-${CITY_ID}-tour-${speedTag}x-540p30-readme.mp4`);
 if (A['readme-only']) { mkdirSync(A.out, { recursive: true }); const m = A['readme-only'].match(/-(\d+(?:\.\d+)?)x-/); await readmeCopy(A['readme-only'], README(m ? m[1] : speed)); process.exit(0); }
 { const up = await fetch(url).then((r) => r.ok, () => false); if (!up) { console.error(`the app is not running at ${url}: start it with npm run dev`); process.exit(1); } }
 console.log(`writing ${SHARE}${A.full ? ` and ${FULL}` : ''}${A.readme ? ` and ${README(speed)}` : ''}`);
@@ -84,7 +86,7 @@ await p.evaluate(() => {
   window.__vt = true; lb.e.rig.snap(window.CITY_OPEN ?? lb.e.rig.goal);
 });
 // the opening view, loaded before the first frame
-await p.evaluate(() => { const o = { x: 2200, z: 80, dist: 4800, az: 248, tilt: 26 }; lb.e.rig.snap(o); });
+await p.evaluate((o) => { lb.e.rig.snap(o); }, CITY_CFG.view.open);
 for (let i = 0; i < 120; i++) { await p.evaluate(() => lb.e.frame(0.05, __v.p)); await p.waitForTimeout(50); if (i > 20 && !(await p.evaluate(() => __busy()))) break; }
 
 mkdirSync(A.out, { recursive: true });
