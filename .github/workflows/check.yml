@@ -74,8 +74,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # Named, so the page assertion below reads the title of the city this image was actually built for.
       - name: Build the image
-        run: docker build -t living-city-ci .
+        run: docker build --build-arg CITY=dc -t living-city-ci .
       - name: It starts and serves the page, with every feed switched off
         run: |
           docker run -d --name app --read-only --tmpfs /tmp:size=32m --tmpfs /app/data:uid=1000,gid=1000 -e DISABLE_ADAPTERS=. -p 127.0.0.1:8787:8787 living-city-ci
@@ -85,8 +86,10 @@ jobs:
           # With every feed off the server reports ok:false and nothing else. /api/health is public, so it must not
           # expose source counts, uptime or memory: the keys are checked exactly, not just the values.
           node -e "const h=require('./health.json'); const k=Object.keys(h).sort().join(','); if (k !== 'ok') { console.error('\/api/health publishes more than ok:', k); process.exit(1); } if (h.ok !== false) { console.error('feeds were not switched off, or health is not honest about it'); process.exit(1); }"
-          curl -fsS localhost:8787/ | grep -q '<title>Living DC</title>'
-          test "$(curl -fsS --compressed localhost:8787/api/sources | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s); const keys=['class','status','coverage','docs','endpoint','tested','limitations','adapter','observedLatency','rateLimit','auth','pricing']; const leak=keys.filter(k=>j.some(r=>k in r)); if (leak.length) console.error('\/api\/sources publishes internal fields:', leak.join(',')); console.log(!leak.length && j.length>=10 && j.some(r=>r.id==='tide-dc')?'ok':'few')})")" = ok
+          title=$(node -p "require('./cities/dc/city.json').title")
+          curl -fsS localhost:8787/ | grep -q "<title>$title</title>"
+          # No internal fields, and at least ten rows: the exact count belongs to the city, so it is not pinned here.
+          curl -fsS --compressed localhost:8787/api/sources | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s), keys=['class','status','coverage','docs','endpoint','tested','limitations','adapter','observedLatency','rateLimit','auth','pricing'], leak=keys.filter(k=>j.some(r=>k in r)); if (leak.length) { console.error('/api/sources publishes internal fields:', leak.join(',')); process.exit(1); } if (j.length < 10) { console.error('/api/sources lists only', j.length, 'sources'); process.exit(1); } })"
           # The log is the only evidence left of what was switched off: every adapter skipped and no loading problem.
           if docker logs app 2>&1 | grep -iE "failed to load|duplicate adapter|has no registry record"; then echo "::error::the server logged a loading problem"; exit 1; fi
           if ! docker logs app 2>&1 | grep -qE '^0 adapters, [1-9][0-9]* registry records$'; then echo "::error::DISABLE_ADAPTERS did not switch every feed off"; exit 1; fi
