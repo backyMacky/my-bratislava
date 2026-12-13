@@ -47,11 +47,13 @@ void main(){
     if(m==2||m==24||m==25) alb=mix(alb,mix(vec3(.44,.25,.09),vec3(.50,.36,.12),s),uAutumn*uLeaf*.4);
     alb*=.86+.26*rough; if(m==4&&px<2.) alb*=.97+.06*step(.5,fract(dot(vW.xz,vec2(.7,.7))*.1));
   } else if(m==0||m==11||m==12||m==15||m==16) alb*=.93+.13*rough;
+  // cobblestone & stone-paver micro-texture on historic plazas, sidewalks and footpaths
+  if((m==17||m==27||m==28)&&px<1.4){ float pf=smoothstep(1.4,.22,px); vec2 cp=vW.xz*(m==17?.85:1.1); vec2 cg=floor(cp); float cob=smoothstep(.08,.24,min(fract(cp.x+mod(cg.y,2.)*.5),fract(cp.y))); float cv=.92+.16*h21(cg+vec2(m)); alb*=mix(1.,(.90+.10*cob)*cv,pf*.65); }
   if(m==20){ alb*=.9+.14*step(.5,fract(vW.x*.35+vW.z*.2))*smoothstep(1.5,.2,px); }
   if(m==7) alb*=.95+.1*rough;
   if(m>=28&&m<=34||m==39){
     road=1.; float ax=abs(vAcross), hw=vW8*.5, d=vAcross*hw, aa=px*.9; float n=floor(mod(vInfo,16.)+.5), one=step(15.5,mod(vInfo,32.));
-    alb*=.94+.1*noise(vW.xz*.021);
+    alb*=.92+.12*noise(vW.xz*.021)+.04*noise(vW.xz*.35);
     if(m>=30&&m<=32){
       float vis=smoothstep(1.3,.25,px), dash=step(.6,fract(vAlong/12.)); vec3 wl=vec3(.93,.91,.86), yl=vec3(.86,.66,.2);
       float lw=(hw*2.-(m==32?2.4:m==31?1.6:2.))/max(n,1.);

@@ -10,6 +10,7 @@ import { U } from './engine/env.ts';
 import { applySky, phenology } from './engine/sky.ts';
 import { Weather } from './engine/weather.ts';
 import { airportLights } from './engine/airport.ts';
+import { buildMonuments } from './engine/monuments.ts';
 import { Live } from './live/store.ts';
 import { Fleet } from './live/fleet.ts';
 import { World } from './live/world.ts';
@@ -54,6 +55,9 @@ prog('Finding everyone', 0.5);
 // airfield lighting from city.json runway thresholds; it comes on with the street lamps, and the river reflects it
 const field = airportLights(CITY.airport?.runways, (x, z) => en.city.height(x, z));
 if (field) { en.scene.add(field); en.onFrame.push(() => { field.visible = U.uLamps.value > 0.02; if (field.visible) en.city.lights.push(field); }); }
+// procedural architectural 3D monuments (cast shadows and reflect in the river)
+const monuments = buildMonuments(CITY.monuments, (x, z) => en.city.height(x, z));
+if (monuments) { en.scene.add(monuments); en.casters.push(...monuments.children); }
 const live = new Live(), fleet = new Fleet(en), world = new World(en, live, fleet), weather = new Weather(en), labels = new Labels(en), clock = new Clock(live, fleet, world); world.time = () => clock.now();
 document.body.insertBefore(labels.el, document.getElementById('ui')); labels.on = pref('labels', true);
 // radar drape
@@ -100,7 +104,7 @@ let skyT = 0; function sky(dt: number) {
   const w: any = { ...(clock.weather() ?? {}), ...(clock.preview ? PREV[clock.preview] : {}) }, f: any = clock.env('forecast'), t = summerSun(clock.lightTime()), k = 1 - Math.exp(-dt * 1.2); const ph = phenology(t), recent = (f?.historyDays ?? []).slice(-5).reduce((s: number, d: any) => s + (d.snowMm ?? d.snow ?? 0), 0); const depth = w.snowDepthM ?? 0, snowing = (w.snowMmH ?? 0) > 0 || w.wx === 'snow'; let snow = clock.preview && clock.preview !== 'snow' ? 0 : Math.max(S(0.0, 0.07, depth), snowing && (w.tempC ?? 5) < 1 ? 0.35 : 0, depth > 0 ? Math.min(0.5, recent / 80) : 0); const pr = w.precipMmH ?? 0, wet = snowing ? 0.25 : Math.min(1, pr > 0 ? 0.55 + pr * 0.15 : w.wx === 'rain' || w.wx === 'thunder' ? 0.5 : 0);
   if (seasonK != null) { const a = SEASON[CITY.showcase?.preview ?? 'summer'] ?? SEASON.summer, b = SEASON.snow, q = seasonK; snow = S(0.45, 1, q) * 0.9; season0 = { leaf: a.leaf + (b.leaf - a.leaf) * S(0, 0.7, q), autumn: a.autumn + (b.autumn - a.autumn) * S(0, 0.35, q), spring: 0, grass: a.grass + (b.grass - a.grass) * S(0.2, 0.9, q) }; }
   cur.snow += (snow - cur.snow) * k; cur.wet += (wet - cur.wet) * (wet > cur.wet ? k : k * 0.15); cur.cloud += ((w.cloud ?? 0.3) - cur.cloud) * k; cur.vis += ((w.visibilityM ?? 16000) - cur.vis) * k; const season = season0 ?? (clock.preview ? SEASON[clock.preview] ?? ph : ph); season0 = null;
-  const s = applySky(t, { ...w, cloud: cur.cloud, visibilityM: cur.vis }, { ...season, snow: cur.snow, wet: cur.wet }); en.night = s.night; en.soft = 1 - S(-1, 9, s.alt); en.exposure = 1.16 + 0.55 * (1 - S(2, 30, s.alt)) + 0.2 * S(0, -10, s.alt) + 0.3 * S(-6, 1, s.alt) * (1 - S(6, 18, s.alt)); U.uHour.value = hourIn(t); weather.rain = snowing ? 0 : Math.min(1, pr > 0 ? 0.25 + pr * 0.11 : w.wx === 'rain' || w.wx === 'thunder' ? 0.22 : 0); weather.snow = snowing ? Math.min(1, 0.25 + (w.snowMmH ?? 0.5) * 0.2) : 0; const lt: any = clock.env('lightning'); weather.lightning = clock.preview ? 0 : w.wx === 'thunder' || lt?.active ? 1 : 0; const tide: any = clock.env('tide'); U.uTide.value += ((tide?.levelMsl ?? 0) - U.uTide.value) * k; const sea: any = clock.env('sea'); if (sea?.waveM != null && !clock.preview) U.uWave.value = Math.min(1, U.uWave.value * 0.5 + sea.waveM * 0.2);
+  const s = applySky(t, { ...w, cloud: cur.cloud, visibilityM: cur.vis }, { ...season, snow: cur.snow, wet: cur.wet }); en.night = s.night; en.soft = 1 - S(-1, 9, s.alt); en.exposure = 1.16 + 0.55 * (1 - S(2, 30, s.alt)) + 0.2 * S(0, -10, s.alt) + 0.3 * S(-6, 1, s.alt) * (1 - S(6, 18, s.alt)); U.uHour.value = hourIn(t); weather.rain = snowing ? 0 : Math.min(1, pr > 0 ? 0.25 + pr * 0.11 : w.wx === 'rain' || w.wx === 'thunder' ? 0.22 : 0); weather.snow = snowing ? Math.min(1, 0.25 + (w.snowMmH ?? 0.5) * 0.2) : 0; const lt: any = clock.env('lightning'); weather.lightning = clock.preview ? 0 : w.wx === 'thunder' || lt?.active ? 1 : 0; const tide: any = clock.env('tide'); U.uTide.value += ((tide?.levelMsl ?? 0) - U.uTide.value) * k; U.uWaterY.value = CITY.waterLevelM ?? U.uTide.value; const sea: any = clock.env('sea'); if (sea?.waveM != null && !clock.preview) U.uWave.value = Math.min(1, U.uWave.value * 0.5 + sea.waveM * 0.2);
   // representative traffic volume: typical curve by hour, pulled toward observed road speeds when a feed provides them
   const hr = hourIn(clock.now()), i = Math.floor(hr), base = TRAFFIC[i % 24] + (TRAFFIC[(i + 1) % 24] - TRAFFIC[i % 24]) * (hr - i), dow = new Date(clock.now()).getDay(); typical += (base * (dow === 0 || dow === 6 ? 0.78 : 1) - typical) * k; let obs = 0, n = 0; for (const e of live.entities.values()) if (e.kind === 'roadsegment' && typeof e.props.ratio === 'number') { obs += e.props.ratio as number; n++; } U.uTraffic.value = n > 5 ? typical * 0.5 + (1.15 - obs / n) * 0.6 : typical; U.uTrafficOn.value = layer('traffic').on ? 1 : 0; U.uXray.value += (fleet.xray - U.uXray.value) * (1 - Math.exp(-dt * 4)); weather.update(dt, w);
 }

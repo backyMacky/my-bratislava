@@ -177,6 +177,12 @@ export interface City {
   };
   /** Where national event feeds look: miles about the centre for ticketing, and NPS park codes for the parks calendar. */
   events?: { radiusMi?: number; npsParks?: string[] };
+  /** Base elevation (m) for inland river/lake reflections when there is no ocean at sea level. */
+  waterLevelM?: number;
+  /** Display units for weather in the masthead ('imperial' default, or 'metric' for °C and km/h). */
+  units?: 'imperial' | 'metric';
+  /** Procedural architectural 3D landmarks seated on terrain with full PBR lighting, shadows, and reflections. */
+  monuments?: { kind: 'castle' | 'ufo-bridge' | 'tv-tower' | 'pyramid' | 'cathedral-spire' | 'obelisk'; name: string; x: number; z: number; rot?: number; scale?: number }[];
   /**
    * Optional products baked beside the tiles. Each is fetched only when true.
    * A city that does not bake them leaves the flag false so the page does not 404.

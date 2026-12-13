@@ -36,12 +36,22 @@ void main(){
   if(tint==4){ wall=vec3(.78,.71,.60); roof=vec3(.66,.58,.48); wf=0.; glass=0.; }
   if(tint==7){ wall=vec3(.93,.92,.89); roof=vec3(.86,.85,.82); wf=0.; glass=0.; }
   float up=N.y, spec=0.; vec3 alb; vec3 emit=vec3(0.); float ao=1.;
-  if(up>.32){ alb=roof*(.9+.2*r3); float pitched=1.-smoothstep(.93,.985,up); alb*=.94+.1*noise(vP.xz*.07+r);
-    if(pitched>.5&&px<.5) alb*=.93+.09*step(.5,fract(vP.y*3.2));
-    if(pitched<.5&&st!=0&&st!=8){ float g=h21(floor(vP.xz/5.)+r*91.); alb=mix(alb,alb*.72,step(.94,g)*smoothstep(3.,.8,px)); } ao=1.;
+  if(up>.32){ alb=roof*(.9+.2*r3); float pitched=1.-smoothstep(.93,.985,up);
+    // warm terracotta clay tiles on pitched historic/brick/stone/civic roofs, slate on wood
+    if(pitched>.25&&(st==1||st==2||st==3||st==7)){ vec3 terra=pick(vec3(.56,.26,.17),vec3(.62,.31,.19),vec3(.49,.23,.16),vec3(.58,.34,.22),r2); alb=mix(alb,terra,pitched*.72); }
+    float rn=noise(vP.xz*.07+r); alb*=.92+.14*rn;
+    if(pitched>.5&&px<.85){ float tileV=fract(vP.y*2.8), tileU=fract((vP.x+vP.z)*.95+floor(vP.y*2.8)*.37); float tileShade=.91+.12*smoothstep(.1,.85,tileV)*(.94+.08*step(.5,tileU)); alb*=mix(1.,tileShade,smoothstep(.85,.18,px)); }
+    if(pitched<.5&&st!=0&&st!=8){ float g=h21(floor(vP.xz/5.)+r*91.); float grav=noise(vP.xz*.42+r*7.); alb*=.95+.10*grav; alb=mix(alb,alb*.72,step(.93,g)*smoothstep(3.5,.8,px)); } ao=1.;
   } else {
     ${'' /* the facade tangent comes from a quantized bearing, so windows hold still however noisy the derivative normal is */}
     float th=floor(atan(N.x,-N.z)*162.97466+.5)/162.97466; vec2 tq=vec2(cos(th),sin(th)); float u=dot(vP.xz,tq); float v=vH; alb=wall;
+    // procedural facade micro-textures (brick courses, historic stucco grain, concrete panel joints, glass mullions)
+    float texFade=smoothstep(1.8,.25,px);
+    float micro=noise(vec2(u*.18,v*.18)+r*13.)*.65+noise(vec2(u*.72,v*.72)+r*31.)*.35;
+    if(st==1){ float brkY=smoothstep(.08,.22,fract(v*3.4)); float brkX=smoothstep(.04,.16,fract(u*1.7+floor(v*3.4)*.5)); float brkTone=.93+.14*h21(vec2(floor(u*1.7+floor(v*3.4)*.5),floor(v*3.4))+r*19.); alb*=mix(1.,(.90+.10*brkY*brkX)*brkTone,texFade*.75); }
+    else if(st==2||st==3||st==7){ float stucco=.92+.16*micro; float plinth=v<2.6?(.90+.06*step(.5,fract(u*.6))):1.; float cornice=smoothstep(H-1.2,H-.3,v); alb*=mix(1.,stucco*plinth,texFade*.75); alb=mix(alb,alb*1.12,cornice*.6); }
+    else if(st==4){ float seamH=smoothstep(.04,.12,abs(fract(v/fh)-.5)*2.); float seamV=smoothstep(.02,.08,abs(fract(u/4.2)-.5)*2.); alb*=mix(1.,(.93+.07*seamH*seamV)*(.94+.12*micro),texFade*.8); }
+    else if(st==9){ alb*=mix(1.,.94+.12*micro,texFade*.65); }
     float win=0., lum=0., id=0.; float top=step(v,H-.5);
     if(wf>.01&&v>0.){
       float fu=u/ww, fv=v/fh; vec2 ce=floor(vec2(fu,fv)); vec2 fr=fract(vec2(fu,fv))-.5; float ax=px/ww, ay=px/fh; float lod=smoothstep(.95,.34,max(ax,ay*.8)), lodF=smoothstep(1.25,.5,ay);
@@ -61,7 +71,8 @@ void main(){
       float floorLine=smoothstep(.06,.0,abs(fract(fv)-.02))*lod; if(st==4||st==3||st==9) alb*=1.-.1*floorLine;
       ${'' /* ground-floor glow for shops */}
       if((st==1||st==3||st==9||st==5)&&v<4.&&r3>.45) emit+=vec3(1.,.78,.5)*uLamps*.3*smoothstep(.2,1.,v)*(h21(vec2(floor(u/7.),r*31.))>.45?1.:.1)*(1.-smoothstep(1.5,6.,px)*.6);
-      spec=win*(.35+glass*.5);
+      spec=win*(.42+glass*.55);
+      if(st==5&&px<.8){ float mulX=1.-smoothstep(.03,.09,abs(fract(fu)-.5)*2.); float mulY=1.-smoothstep(.03,.09,abs(fract(fv)-.5)*2.); alb=mix(alb,vec3(.24,.28,.33),max(mulX,mulY)*smoothstep(.8,.2,px)*.45); }
     }
     if(st==0&&px<.25) alb*=.95+.07*step(.5,fract(v*4.));
     if(st==2&&v<1.4) alb*=.85; if(v>H-.7&&st!=0&&st!=8&&H>6.) alb*=1.1;

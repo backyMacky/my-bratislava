@@ -21,9 +21,11 @@ Every source that feeds the Bratislava map. Sources fall into two kinds:
 |---|---|---|---|---|
 | **Live aircraft** | `adsb.fi` (default), `adsb.lol` fallback | Planes & helicopters around M. R. Štefánik Airport (BTS / `LZIB`) and Vienna corridor | Aircraft | Shared |
 | **Boats on the Danube** | Open Waters AIS (`ais.openwaters.io`) | Riverboats, cruise vessels, and barges on the Danube | Boats on the Danube | Shared |
-| **Slovnaft BAjk** | CityBikes v2 API (`slovnaft-bajk`) | 98 bikeshare stations with live free bikes, e-bikes, and empty slots | Slovnaft BAjk | Bratislava |
+| **Slovnaft BAjk & WhiteBikes** | CityBikes v2 API (`slovnaft-bajk`) + WhiteBikes GBFS 2.3 | 194 bikeshare stations (98 Slovnaft BAjk + 96 WhiteBikes) with live bikes, e-bikes, and slots | Slovnaft BAjk & WhiteBikes | Bratislava |
 | **Danube river gauges** | Slovakia Ministry of Environment (SHMÚ) via Pegelalarm | Live water level (cm), trend, and flood thresholds at Bratislava (`5140-sk`), Devín (`5127-sk`), and Malý Dunaj (`5150-sk`) | Danube river gauges | Bratislava |
-| **Current weather & 48h forecast** | Open-Meteo | Live temperature, cloud cover, wind, rain, snow, and visibility | Sky / weather | Shared |
+| **Current weather & 48h forecast** | Open-Meteo | Live temperature (°C), cloud cover, wind (km/h), rain, snow, and visibility | Sky / weather | Shared |
+| **European precipitation radar** | RainViewer | Live composite radar tile (`z=8/140/88`) draped over Bratislava & Western Slovakia | Precipitation radar (Europe) | Bratislava |
+| **Bratislava Air Quality (CAMS)** | Open-Meteo / Copernicus CAMS | Live European AQI, PM2.5, PM10, NO₂, O₃, and UV index across 5 Bratislava boroughs | Weather & environment sensors | Bratislava |
 | **SHMÚ weather warnings** | Meteoalarm Slovakia (CAP 1.2 Atom) | Official SHMÚ severe weather warnings filtered to Bratislava Region | Weather warnings (SHMÚ) | Bratislava |
 | **Air & weather sensors** | Sensor.Community | Volunteer particulate and temperature monitors across Bratislava | Weather & environment sensors | Shared |
 | **Wildlife sightings** | iNaturalist | Recent wildlife observations (rounded to 100 m) | Wildlife sightings | Shared |

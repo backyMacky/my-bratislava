@@ -16,8 +16,9 @@ if [ -d /data ] && [ -w /data ]; then
   export TILES_DIR=/data/public
   mkdir -p /data/cache /data/public
   . "$ROOT/tools/city.sh"
-  if [ -f "$CITY_DIR/tiles.env" ]; then
-    . "$CITY_DIR/tiles.env"
+  PIN="$CITY_DIR/tiles.env"; [ -f "$PIN" ] || PIN="$CITY_DIR/tiles.conf"
+  if [ -f "$PIN" ]; then
+    . "$PIN"
     TAR="/data/cache/$CITY_FILE"
     MARK="/data/cache/.city_sha256"
     installed=0

@@ -35,7 +35,12 @@ export class City {
   private have: Record<string, Set<string>> = {};
   private tiles = new Map<string, Tile>();
   private queue: Tile[] = []; private inflight = 0; private ready: (() => void)[] = [];
-  private keepVec = keepFootprints(CITY.models ?? []).map(([x, z, hx, hz]) => new THREE.Vector4(x, z, hx, hz));
+  private keepVec = CITY.monuments?.length
+    ? CITY.monuments.slice(0, 8).map((m) => {
+        const r = m.kind === 'castle' ? 54 : m.kind === 'pyramid' ? 38 : m.kind === 'cathedral-spire' ? 20 : m.kind === 'obelisk' ? 22 : 18;
+        return new THREE.Vector4(m.x, m.z, r, r);
+      })
+    : keepFootprints(CITY.models ?? []).map(([x, z, hx, hz]) => new THREE.Vector4(x, z, hx, hz));
   private mats = { base: groundMaterial('base'), overlay: groundMaterial('overlay'), structure: groundMaterial('structure'), far: groundMaterial('far'), farov: groundMaterial('faroverlay'), bld: buildingMaterial(false, this.keepVec), bldFar: buildingMaterial(true, this.keepVec), water: waterMaterial('inland'), waterFar: waterMaterial('far'), sea: waterMaterial('sea') };
   private treeGeo = [treeGeometry(1), treeGeometry(0)];
   quality = 1; showTrees = true; frame = 0; /** counts tiles built, so dependants know the city changed */ built = 0; sea!: THREE.Mesh; loadedOnce = false; pending = 0;
@@ -67,7 +72,7 @@ export class City {
       shore.uShore.value = st; shore.uShoreBox.value.set(x, z, w, hh);
     } catch { /* sea still renders, without depth tint */ }
     const sg = new THREE.PlaneGeometry(260000, 260000, 1, 1); sg.rotateX(-Math.PI / 2); { const a = sg.getAttribute('position'), q = new Float32Array(a.count * 4); for (let i = 0; i < a.count; i++) q.set([a.getX(i), a.getY(i), a.getZ(i), 0], i * 4); sg.setAttribute('pos4', new THREE.BufferAttribute(q, 4)); }
-    this.sea = new THREE.Mesh(sg, this.mats.sea); this.sea.frustumCulled = false; this.sea.renderOrder = 9; /* after the land, so hidden water costs nothing */ this.group.add(this.sea);
+    this.sea = new THREE.Mesh(sg, this.mats.sea); this.sea.frustumCulled = false; this.sea.renderOrder = 9; /* after the land, so hidden water costs nothing */ this.sea.visible = CITY.waterLevelM == null; this.group.add(this.sea);
   }
   height(x: number, z: number): number {
     const m = this.meta, fx = Math.min(Math.max((x - m.gx0) / m.cell, 0), m.gw - 1.001), fn = Math.min(Math.max((-z - m.gn0) / m.cell, 0), m.gh - 1.001), i = fx | 0, j = fn | 0, a = fx - i, b = fn - j, H = this.heightData, o = j * m.gw + i;
@@ -91,7 +96,7 @@ export class City {
     const R = t.kind === 'f' || t.kind === 'l' ? 2900 : 740;
     if (t.kind === 'g') {
       if (s.bp) add(new THREE.Mesh(geom(s.bp, s.ba, s.bi, R), this.mats.base), 0);
-      if (s.wp) { raiseReflectingPool(s.wp, t.cx, -t.cz, (e, n) => this.height(e, -n)); add(new THREE.Mesh(geom(s.wp, s.wa, s.wi, R), this.mats.water), 4); (t as any).wet = Math.abs(this.height(t.cx, t.cz) - 2) < 6; }
+      if (s.wp) { raiseReflectingPool(s.wp, t.cx, -t.cz, (e, n) => this.height(e, -n)); add(new THREE.Mesh(geom(s.wp, s.wa, s.wi, R), this.mats.water), 4); const wl = CITY.waterLevelM ?? 2; (t as any).wet = Math.abs(this.height(t.cx, t.cz) - wl) < (CITY.waterLevelM != null ? 24 : 6); }
       if (s.op) { add(new THREE.Mesh(geom(s.op, s.oa, s.oi, R), this.mats.overlay), 1); this.learnStreets(t, s.op, s.oa); }
       if (s.sp) add(new THREE.Mesh(geom(s.sp, s.sa, s.si, R + 500), this.mats.structure), 6, true);
     } else if (t.kind === 'f') {

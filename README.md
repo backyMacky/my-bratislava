@@ -22,9 +22,11 @@ Needs Node 22.12 or newer (20.19+ also works).
 ```sh
 git clone https://github.com/backyMacky/my-bratislava && cd my-bratislava
 npm install
-CITY=bratislava npm run bake   # build Bratislava 3D tiles into web/public/city (needs uv + curl)
+sh tools/get-city.sh           # download pre-baked 35 MB Bratislava 3D tiles (pinned in cities/bratislava/tiles.conf)
 npm run dev                    # http://localhost:5173
 ```
+
+To rebuild the tile pack yourself from Slovakia OSM + Overture + Terrarium + DPB GTFS, run `CITY=bratislava npm run bake`. For one-command cloud deployment (Fly.io, Railway/Render, Docker/Hetzner), see [`cities/bratislava/DEPLOY.md`](cities/bratislava/DEPLOY.md).
 
 Bratislava is the default city. Click **Tour** at the left of the toolbar for the guided flight over Bratislava Castle, Most SNP (UFO Tower), Eurovea & Sky Park, Slovak Radio, BTS airport, and the Danube.
 

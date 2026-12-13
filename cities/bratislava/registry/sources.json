@@ -189,5 +189,77 @@
       "result": "HTTP 200 application/zip (6.5 MB)"
     },
     "limitations": "DPB does not publish a public open GTFS-RT vehicle positions endpoint; static shapes are baked onto the map."
+  },
+  {
+    "id": "radar",
+    "name": "RainViewer European precipitation radar",
+    "provider": "RainViewer",
+    "category": "weather",
+    "docs": "https://www.rainviewer.com/api.html",
+    "endpoint": "https://api.rainviewer.com/public/weather-maps.json",
+    "dataType": "PNG radar tile overlay over Bratislava (z=8, x=140, y=88)",
+    "coverage": "Bratislava and Western Slovakia",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "polled every 5 min",
+    "updateFrequency": "10 min",
+    "observedLatency": null,
+    "license": "RainViewer public non-commercial weather maps API with attribution",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-13",
+      "result": "HTTP 200 PNG tile (256x256)"
+    },
+    "limitations": "Latest composite frame; non-commercial terms apply.",
+    "adapter": "cities/bratislava/adapters/env/radar.ts"
+  },
+  {
+    "id": "whitebikes",
+    "name": "WhiteBikes Bratislava bikeshare",
+    "provider": "Cyklokoalícia / WhiteBikes",
+    "category": "transit",
+    "docs": "https://whitebikes.info/",
+    "endpoint": "https://whitebikes.info/gbfs/en/station_status.json",
+    "dataType": "GBFS 2.3 JSON station information and real-time bike availability",
+    "coverage": "Bratislava (96 stations)",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "polled every 60 s",
+    "updateFrequency": "1 min",
+    "observedLatency": null,
+    "license": "Open-source community bikeshare GBFS feed (WhiteBikes / Cyklokoalícia); excluded from history",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-13",
+      "result": "HTTP 200 JSON; 96 Bratislava stations"
+    },
+    "limitations": "Community bike stand network; dock capacity is open-ended at many stands.",
+    "adapter": "cities/bratislava/adapters/transit/whitebikes.ts"
+  },
+  {
+    "id": "bratislava-air-quality",
+    "name": "Bratislava European Air Quality (CAMS)",
+    "provider": "Open-Meteo / Copernicus CAMS",
+    "category": "environment",
+    "docs": "https://open-meteo.com/en/docs/air-quality-api",
+    "endpoint": "https://air-quality-api.open-meteo.com/v1/air-quality",
+    "dataType": "JSON European AQI, PM2.5, PM10, NO2, O3 and UV index across 5 Bratislava boroughs",
+    "coverage": "Staré Mesto, Petržalka, Ružinov, Karlova Ves, Rača",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "polled every 15 min",
+    "updateFrequency": "hourly",
+    "observedLatency": null,
+    "license": "CC BY 4.0 (Open-Meteo / Copernicus Atmosphere Monitoring Service)",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-13",
+      "result": "HTTP 200 JSON across 5 Bratislava coordinates"
+    },
+    "limitations": "Atmospheric model grid estimate rather than street-level reference stations.",
+    "adapter": "cities/bratislava/adapters/env/air-quality.ts"
   }
 ]

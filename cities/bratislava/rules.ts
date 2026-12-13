@@ -114,6 +114,26 @@ export const RULES: Rule[] = [
     },
   },
   {
+    id: 'air-quality',
+    run(c) {
+      const a = c.env('bratislavaAir');
+      if (!a || a.eaqi == null || Number(a.eaqi) <= 40) return;
+      const bucket = step(Number(a.eaqi), 10);
+      whenChanged('air-quality', String(bucket), () =>
+        c.emit({
+          id: 'air-quality',
+          kind: 'weather',
+          text: `Air quality over Bratislava is ${String(a.band ?? 'elevated').toLowerCase()} (EAQI ${Math.round(Number(a.eaqi))}${a.pm25 != null ? `, PM2.5 ${Number(a.pm25).toFixed(1)} µg/m³` : ''}).`,
+          certainty: 'observed',
+          ...OLD_TOWN,
+          weight: Number(a.eaqi) > 60 ? 0.6 : 0.4,
+          sources: ['bratislava-air-quality'],
+          expires: c.now + HOLD,
+        }),
+      );
+    },
+  },
+  {
     id: 'bikes',
     run(c) {
       const b = c.entities('bikeshare');

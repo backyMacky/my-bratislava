@@ -1,15 +1,15 @@
-# Fly.io app for Living DC.
-app = 'living-dc'
-primary_region = 'iad'
+# Fly.io app for Living Bratislava (Frankfurt / Central Europe region).
+app = 'living-bratislava'
+primary_region = 'fra'
 
 [build]
   dockerfile = 'Dockerfile'
   [build.args]
-    CITY = 'dc'
+    CITY = 'bratislava'
 
 [env]
-  CITY = 'dc'
-  DISABLE_ADAPTERS = '^odin-power-outages$,^phenocam$'
+  CITY = 'bratislava'
+  DISABLE_ADAPTERS = '^faa-,^tsa-waits$,^odin-,^fema-,^nws-,^usgs-water$,^nwps$,^cocorahs$,^usa-npn$,^phenocam$,^tsunami$,^afdc-ev$,^nowcoast-lightning$,^climate-normals$'
   NODE_ENV = 'production'
   PORT = '8787'
   HOST = '0.0.0.0'
@@ -21,7 +21,7 @@ primary_region = 'iad'
   strategy = 'rolling'
 
 [mounts]
-  source = 'living_dc_data'
+  source = 'living_bratislava_data'
   destination = '/data'
 
 [http_service]
