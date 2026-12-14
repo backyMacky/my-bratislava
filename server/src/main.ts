@@ -143,6 +143,8 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
       const up = runners.filter((r) => r.health.state === 'ok').length;
       return send(req, res, { ok: up > 0 });
     }
+    // The public panel's own record only: the registry's licence terms, caveats, endpoints, documentation links and
+    // activation notes stay server-side (b3d55b6e). Everything the browser reads besides `name` is here by need.
     case '/api/sources': {
       return body(res, await cachedBody('sources', 10000, () => {
         const past = new Map((db?.health() ?? []).map((h) => [h.id, h]));
@@ -153,9 +155,9 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
             name: r.name,
             provider: r.provider,
             category: r.category,
+            // the panel groups a source by how urgently it is failing and labels "baked" ones, so state and a baked flag
             class: r.class,
-            status: r.status,
-            license: r.license,
+            status: r.status === 'baked' ? 'baked' : r.status === 'needs-key' ? 'needs-key' : 'integrated',
             updateFrequency: r.updateFrequency,
             health: h ? { state: h.state, lastSuccess: h.lastSuccess, entities: h.entities, events: h.events } : null,
             lastSuccess: h?.lastSuccess ?? p?.last_success ?? null,
