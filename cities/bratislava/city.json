@@ -71,9 +71,6 @@
     { "kind": "tv-tower", "name": "Kamzík TV Tower", "x": -1005, "z": -4303 },
     { "kind": "obelisk", "name": "Slavín War Memorial", "x": -641, "z": -1123, "rot": -0.3 },
     { "kind": "devin-castle", "name": "Devín Castle", "x": -9682, "z": -3336, "rot": 0.45 },
-    { "kind": "pyramid", "name": "Slovak Radio Building", "x": 428, "z": -1135 },
-    { "kind": "skypark", "name": "Sky Park", "x": 1320, "z": 225, "rot": 0.2 },
-    { "kind": "theatre", "name": "Slovak National Theatre", "x": 982, "z": 411, "rot": -0.22 },
     { "kind": "danubiana", "name": "Danubiana Meulensteen Art Museum", "x": 7821, "z": 11880, "rot": -0.4 },
     { "kind": "port-cranes", "name": "Danube Port Cranes", "x": 2739, "z": 812, "rot": -0.2 }
   ],
