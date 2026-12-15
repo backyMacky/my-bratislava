@@ -81,8 +81,32 @@ export class App {
   private feedKey = ''; private feedDown = new Set<number>(); private feedDirty = false; private feedPick: { id: string; knd: 'obs' | 'event'; x: number; y: number } | null = null;
   renderFeed() { if (this.feedEl.hidden) return; if (this.feedDown.size) { this.feedDirty = true; return; } this.feedDirty = false; const items = this.feedItems(), now = this.clock.now(), key = items.map((i) => i.id + i.text).join('|') + this.hood; if (key !== this.feedKey) { const had = new Set([...this.feedEl.children].map((c) => (c as any).k)); this.feedKey = key; this.feedEl.replaceChildren(...items.map((i) => { const li = h('li', { class: i.c + (had.size && !had.has(i.id) ? ' new' : '') }, h('button', { onclick: i.act }, h('time', {}, ago(now - i.t)), h('span', {}, i.text, i.sub ? h('em', {}, i.sub) : null))); (li as any).k = i.id; (li as any).knd = i.knd; (li as any).ts = i.t; return li; })); if (!items.length) this.feedEl.append(h('li', { class: 'quiet' }, 'Nothing notable right now.')); } else for (const li of this.feedEl.children) { const tm = li.querySelector('time'); if (tm) tm.textContent = ago(now - (li as any).ts); } }
   // ------------------------------------------------------------ selection
+  private followTimer: ReturnType<typeof setTimeout> | null = null;
   select(s: Sel | null, fly = false) {
-    this.sel = s; this.fleet.selected = s?.t === 'entity' ? s.id : null; this.world.selected = s && (s.t === 'entity' || s.t === 'event') ? s.id : null; this.world.invalidate(); this.lastPanel = ''; if (!s) { this.panel.hidden = true; if (this.en.rig.follow) this.en.rig.follow = null; return; } const p = this.where(s); if (fly && p) { const rig = this.en.rig, close = s.t === 'entity' && MOVING.has((this.live.entities.get(s.id)?.kind ?? 'other') as any) ? 1800 : 2600; rig.flyTo(frameActivity(p[0], p[1], rig.goal, rig.cam.aspect || 1, close)); if (s.t === 'entity' && this.fleet.tracks.has(s.id) && onCity(p[0], p[1])) setTimeout(() => this.follow(), 60); } this.refreshPanel(true);
+    if (this.followTimer) { clearTimeout(this.followTimer); this.followTimer = null; }
+    this.sel = s; this.fleet.selected = s?.t === 'entity' ? s.id : null; this.world.selected = s && (s.t === 'entity' || s.t === 'event') ? s.id : null; this.world.invalidate(); this.lastPanel = '';
+    if (!s) { this.panel.hidden = true; this.en.rig.drift = 0; if (this.en.rig.follow) this.en.rig.follow = null; return; }
+    const p = this.where(s);
+    if (fly && p && !this.hooks.tours?.current) {
+      const rig = this.en.rig;
+      const ent = s.t === 'entity' ? this.live.entities.get(s.id) : null;
+      const moving = s.t === 'entity' && MOVING.has((ent?.kind ?? 'other') as any);
+      const close = s.t === 'building' || s.t === 'place' ? 620 : moving ? 950 : s.t === 'entity' ? 760 : 1150;
+      const target = frameActivity(p[0], p[1], rig.goal, rig.cam.aspect || 1, close);
+      const onMap = onCity(p[0], p[1]);
+      const T = onMap ? 2.2 : 2.6;
+      if (onMap) {
+        target.tilt = moving ? 24 : 28;
+        target.az = rig.goal.az + (moving ? 14 : 18);
+      }
+      rig.flyTo(target, T);
+      if (moving && this.fleet.tracks.has(s.id) && onMap) {
+        this.followTimer = setTimeout(() => { if (this.sel === s) { this.follow(); this.en.rig.drift = 0.65; } }, T * 1000 + 50);
+      } else if (onMap && !this.hooks.tours?.current) {
+        this.followTimer = setTimeout(() => { if (this.sel === s && !rig.follow) rig.drift = 0.65; }, T * 1000 + 50);
+      }
+    }
+    this.refreshPanel(true);
   }
   private where(s: Sel): [number, number] | null { if (s.t === 'entity') { const t = this.fleet.tracks.get(s.id); if (t) return [t.x, t.z]; const e = this.live.entities.get(s.id); return e ? [toX(e.lon), toZ(e.lat)] : null; } if (s.t === 'event') { const e = this.live.events.get(s.id); if (!e) return null; const v = e.props.venue ? this.world.venues.get(String(e.props.venue)) : null; return e.lat != null ? [toX(e.lon!), toZ(e.lat)] : v ? [toX(v.lon), toZ(v.lat)] : null; } if (s.t === 'obs') { const o = this.live.obs.get(s.id) ?? this.clock.pastObs.find((x) => x.id === s.id); return o?.lat != null ? [toX(o.lon!), toZ(o.lat)] : null; } return [s.x, s.z]; }
   // ---- ride along: the camera sits low behind a vehicle and turns as it turns, until the visitor takes the camera back

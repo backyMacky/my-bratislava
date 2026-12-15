@@ -132,9 +132,9 @@ canvas.addEventListener('click', (e) => {
   const g = ray ? en.city.ground(ray) : null;
   const models = CITY.models ?? [];
   const m = landmarkBlocksOverlay(b, g, models, genericName) ? null : world.pick(x, y);
-  if (m) { app.select({ t: m.ev ? 'event' : 'entity', id: m.id }); return; }
+  if (m) { app.select({ t: m.ev ? 'event' : 'entity', id: m.id }, true); return; }
   const t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight);
-  if (t) { app.select({ t: 'entity', id: t.e.id }); return; }
+  if (t) { app.select({ t: 'entity', id: t.e.id }, true); return; }
   const f = ray ? future.pick(ray) : null;
   if (f && (!b || f.dist <= ray!.origin.distanceTo(b.point))) { app.select({ t: 'building', name: f.m.n, x: (f.m.b[0] + f.m.b[2]) / 2, z: (f.m.b[1] + f.m.b[3]) / 2, top: f.m.b[5], base: f.m.b[4], kick: f.m.s ? 'Under construction' : 'Approved, not yet built', prov: future.credit ? `Form: ${future.credit}` : undefined, rec: { d: f.m.p } }); return; }
   const modelRec = (name: string) => {
@@ -152,14 +152,14 @@ canvas.addEventListener('click', (e) => {
     const terrain = en.city.height(routed.x, routed.z), base = landmarkGround(routed.meshBase, routed.hit, terrain);
     const hgt = landmarkHeight(routed.title, routed.meshBase, routed.meshTop, routed.modelH);
     const rec = modelRec(routed.title);
-    app.select({ t: 'building', id: routed.id, name: routed.title, x: routed.x, z: routed.z, top: base + hgt, base, kick: 'Landmark', prov: `Model: © ${routed.credit}`, ...(rec ? { rec } : {}) });
+    app.select({ t: 'building', id: routed.id, name: routed.title, x: routed.x, z: routed.z, top: base + hgt, base, kick: 'Landmark', prov: `Model: © ${routed.credit}`, ...(rec ? { rec } : {}) }, true);
     return;
   }
   // A shaded ward wins over a slug shell. A named building still opens its own card. Ward tags do the same.
   const ward = world.pickFill(ray ?? en.rig.ray(e.clientX, e.clientY));
-  if (ward && (!b || genericName(b.name)) && !(g && landmarkModelAt(models, g.x, g.z))) { app.select({ t: 'event', id: ward }); return; }
-  if (b) { app.select({ t: 'building', id: b.id, name: b.name, x: b.x, z: b.z, top: b.top, base: b.base }); return; }
-  if (ward) app.select({ t: 'event', id: ward }); else app.select(null);
+  if (ward && (!b || genericName(b.name)) && !(g && landmarkModelAt(models, g.x, g.z))) { app.select({ t: 'event', id: ward }, true); return; }
+  if (b) { app.select({ t: 'building', id: b.id, name: b.name, x: b.x, z: b.z, top: b.top, base: b.base }, true); return; }
+  if (ward) app.select({ t: 'event', id: ward }, true); else app.select(null);
 });
 canvas.addEventListener('dblclick', (e) => { const p = en.city.ground(en.rig.ray(e.clientX, e.clientY)); const [x, y] = at(e), t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); app.follow(); } else if (p) en.rig.flyTo({ x: p.x, z: p.z, dist: Math.max(400, en.rig.goal.dist * 0.5) }); });
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { sessionStorage.setItem('lb.lost', String(+(sess('lost') ?? 0) + 1)); sessionStorage.removeItem('lb.force'); } catch { /* ignore */ } setTimeout(() => location.reload(), 1200); });
