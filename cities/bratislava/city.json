@@ -51,6 +51,7 @@
       "aerodrome": "#a8ba86",
       "apron": "#b7b4ad",
       "taxiway": "#8f8e8b",
+      "track": "#9c9484",
       "pool": "#5cb6be",
       "water": "#3b838a",
       "sidewalk": "#d1cabe",
@@ -69,7 +70,8 @@
     { "kind": "cathedral-spire", "name": "St. Martin's Cathedral", "x": -253, "z": 189, "rot": -0.15 },
     { "kind": "tv-tower", "name": "Kamzík TV Tower", "x": -1005, "z": -4303 },
     { "kind": "obelisk", "name": "Slavín War Memorial", "x": -641, "z": -1123, "rot": -0.3 },
-    { "kind": "devin-castle", "name": "Devín Castle", "x": -9682, "z": -3336, "rot": 0.45 }
+    { "kind": "devin-castle", "name": "Devín Castle", "x": -9682, "z": -3336, "rot": 0.45 },
+    { "kind": "pyramid", "name": "Slovak Radio Building", "x": 428, "z": -1135 }
   ],
   "products": { "future": false, "tours": false, "past": false, "overlays": false, "years": false },
   "places": [
@@ -77,14 +79,21 @@
     ["Bratislava Castle", { "x": -588, "z": 189, "dist": 1150, "az": 152, "tilt": 26 }],
     ["Most SNP and UFO", { "x": -260, "z": 812, "dist": 1400, "az": 35, "tilt": 24 }],
     ["Eurovea and Sky Park", { "x": 1180, "z": 220, "dist": 2100, "az": 325, "tilt": 26 }],
+    ["Blue Church and Nivy", { "x": 638, "z": 48, "dist": 650, "az": 20, "tilt": 28 }],
+    ["Sad Janka Kráľa and Starý most", { "x": 450, "z": 780, "dist": 1300, "az": 30, "tilt": 26 }],
     ["Slavín and Palisády", { "x": -633, "z": -1123, "dist": 1900, "az": 160, "tilt": 30 }],
     ["Presidential Palace and Slovak Radio", { "x": 220, "z": -910, "dist": 1800, "az": 25, "tilt": 34 }],
     ["Kamzík and Little Carpathians", { "x": -1005, "z": -4303, "dist": 3200, "az": 175, "tilt": 26 }],
     ["Petržalka", { "x": 134, "z": 2646, "dist": 4200, "az": 15, "tilt": 32 }],
+    ["Karlova Ves and Dlhé diely", { "x": -4200, "z": -1200, "dist": 2800, "az": 25, "tilt": 28 }],
+    ["Dúbravka and Devínska Nová Ves", { "x": -5224, "z": -4581, "dist": 3400, "az": 20, "tilt": 30 }],
     ["Devín Castle", { "x": -9682, "z": -3336, "dist": 2600, "az": 145, "tilt": 28 }],
-    ["M. R. Štefánik Airport", { "x": 7777, "z": -2935, "dist": 3400, "az": 310, "tilt": 32 }],
+    ["Ružinov and Štrkovec", { "x": 3483, "z": -1023, "dist": 2800, "az": 20, "tilt": 30 }],
+    ["Zlaté piesky and Vajnory", { "x": 6013, "z": -4470, "dist": 3200, "az": 30, "tilt": 30 }],
     ["Tehelné pole and Nové Mesto", { "x": 2121, "z": -2202, "dist": 2400, "az": 35, "tilt": 34 }],
     ["Danube Port", { "x": 2739, "z": 812, "dist": 3400, "az": 300, "tilt": 28 }],
+    ["Rusovce and Jarovce", { "x": 2962, "z": 10096, "dist": 3200, "az": 15, "tilt": 30 }],
+    ["M. R. Štefánik Airport", { "x": 7777, "z": -2935, "dist": 3400, "az": 310, "tilt": 32 }],
     ["Hlavná stanica", { "x": -119, "z": -1612, "dist": 1600, "az": 170, "tilt": 34 }],
     ["Whole city", { "x": 400, "z": -200, "dist": 36000, "az": 15, "tilt": 50 }]
   ],
@@ -127,7 +136,13 @@
     { "name": "Slovak National Theatre", "x": 982, "z": 411, "r": 80, "h": 28, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q739434", "Slovak National Theatre", 1, 1], "hist": { "y": 2007, "style": "Postmodern theatre", "by": "Martin Kusý, Pavol Paňák, Peter Bauer" } },
     { "name": "Incheba Expo", "x": -616, "z": 1149, "r": 90, "h": 86, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1786557", "Incheba", 1, 1], "hist": { "y": 1989, "style": "Late Modernist exhibition centre", "by": "Vladimír Dedeček" } },
     { "name": "Tehelné pole", "x": 2121, "z": -2202, "r": 120, "h": 32, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1093561", "Tehelné pole", 1, 1], "hist": { "y": 2019, "style": "Modern football stadium" } },
-    { "name": "Devín Castle", "x": -9682, "z": -3336, "r": 160, "h": 35, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1054341", "Devín Castle", 1, 1], "hist": { "y": 864, "style": "Medieval hilltop fortress", "listed": "National Cultural Monument of Slovakia" } }
+    { "name": "Devín Castle", "x": -9682, "z": -3336, "r": 160, "h": 35, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1054341", "Devín Castle", 1, 1], "hist": { "y": 864, "style": "Medieval hilltop fortress", "listed": "National Cultural Monument of Slovakia" } },
+    { "name": "Starý most", "x": 502, "z": 770, "r": 120, "h": 14, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q435423", "Starý most", 1, 1], "hist": { "y": 2016, "style": "Steel truss tram & pedestrian bridge" } },
+    { "name": "Old Town Hall", "x": 50, "z": -35, "r": 40, "h": 28, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q439356", "Old Town Hall (Bratislava)", 1, 1], "hist": { "y": 1370, "style": "Gothic / Renaissance / Baroque", "listed": "National Cultural Monument of Slovakia" } },
+    { "name": "TIPOS Aréna", "x": 2025, "z": -1920, "r": 100, "h": 28, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q203932", "Ondrej Nepela Arena", 1, 1], "hist": { "y": 1940, "style": "Modern multi-purpose ice arena" } },
+    { "name": "Aupark Bratislava", "x": -110, "z": 1265, "r": 110, "h": 96, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q3489901", "Aupark", 1, 1], "hist": { "y": 2001, "style": "Contemporary shopping & office tower" } },
+    { "name": "Hlavná stanica", "x": -119, "z": -1612, "r": 110, "h": 18, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q899662", "Bratislava hlavná stanica", 1, 1], "hist": { "y": 1848, "style": "Historic railway terminal" } },
+    { "name": "M. R. Štefánik Airport", "x": 7777, "z": -2935, "r": 160, "h": 22, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q828379", "M. R. Štefánik Airport", 1, 1], "hist": { "y": 1951, "style": "International airport terminal" } }
   ],
   "showcase": {
     "preview": "summer",

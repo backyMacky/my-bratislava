@@ -301,21 +301,25 @@ function cathedralSpireParts(): Part[] {
 
 /** Brutalist inverted stepped pyramid (Slovak Radio Building). */
 function pyramidParts(): Part[] {
-  const RUST: [number, number, number] = [0.56, 0.36, 0.28];
-  const DARK: [number, number, number] = [0.24, 0.26, 0.30];
+  const STEEL: [number, number, number] = [0.44, 0.41, 0.39];
+  const DARK: [number, number, number] = [0.18, 0.20, 0.24];
+  const PLINTH: [number, number, number] = [0.58, 0.56, 0.52];
   const parts: Part[] = [
-    { g: box(68, 10, 68, 0, 5, 0), col: [0.64, 0.62, 0.58] },
+    { g: box(68, 10, 68, 0, 5, 0), col: PLINTH },
   ];
-  // 7 cantilevered stepped tiers widening upward
+  // 7 cantilevered stepped tiers widening upward (weathered steel + dark glazing bands)
   for (let i = 0; i < 7; i++) {
     const w = 24 + i * 7.8;
     const y = 14 + i * 6.8;
     parts.push(
-      { g: box(w, 4.2, w, 0, y, 0), col: RUST, emit: [0.30, 0.20, 0.12], fx: 2 },
-      { g: box(w - 1.5, 2.4, w - 1.5, 0, y + 3.2, 0), col: DARK, emit: [0.65, 0.56, 0.36] },
+      { g: box(w, 4.2, w, 0, y, 0), col: STEEL, emit: [0.22, 0.17, 0.12], fx: 2 },
+      { g: box(w - 1.4, 2.4, w - 1.4, 0, y + 3.2, 0), col: DARK, emit: [0.72, 0.60, 0.36] },
     );
   }
-  parts.push({ g: box(76, 4, 76, 0, 62, 0), col: [0.46, 0.44, 0.42] });
+  parts.push(
+    { g: box(76, 4, 76, 0, 62, 0), col: [0.38, 0.36, 0.35] },
+    { g: cyl(0.45, 0.9, 16, 8, 0, 72, 0), col: [0.65, 0.66, 0.68], emit: [1.4, 0.12, 0.08], fx: 1 },
+  );
   return parts;
 }
 

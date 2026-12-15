@@ -51,12 +51,13 @@ void main(){
     float micro=noise(vec2(u*.18,v*.18)+r*13.)*.65+noise(vec2(u*.72,v*.72)+r*31.)*.35;
     if(st==1){ float brkY=smoothstep(.08,.22,fract(v*3.4)); float brkX=smoothstep(.04,.16,fract(u*1.7+floor(v*3.4)*.5)); float brkTone=.93+.14*h21(vec2(floor(u*1.7+floor(v*3.4)*.5),floor(v*3.4))+r*19.); alb*=mix(1.,(.90+.10*brkY*brkX)*brkTone,texFade*.75); }
     else if(st==2||st==3||st==7){ float stucco=.92+.16*micro; float plinth=v<2.6?(.90+.06*step(.5,fract(u*.6))):1.; float cornice=smoothstep(H-1.2,H-.3,v); alb*=mix(1.,stucco*plinth,texFade*.75); alb=mix(alb,alb*1.12,cornice*.6); }
-    else if(st==4){ float seamH=smoothstep(.04,.12,abs(fract(v/fh)-.5)*2.); float seamV=smoothstep(.02,.08,abs(fract(u/4.2)-.5)*2.); alb*=mix(1.,(.93+.07*seamH*seamV)*(.94+.12*micro),texFade*.8); }
+    else if(st==4){ float seamH=smoothstep(.04,.12,abs(fract(v/fh)-.5)*2.); float seamV=smoothstep(.02,.08,abs(fract(u/4.2)-.5)*2.); float bay=smoothstep(.16,.05,abs(fract(u/11.5)-.5)); alb*=mix(1.,(.93+.07*seamH*seamV)*(.94+.12*micro)*(1.-.10*bay),texFade*.8); }
     else if(st==9){ alb*=mix(1.,.94+.12*micro,texFade*.65); }
+    if(tint==8){ float band=smoothstep(.14,.03,abs(fract(v/5.2)-.5)); alb=mix(alb,vec3(.92,.95,.98),band*.55*texFade); }
     float win=0., lum=0., id=0.; float top=step(v,H-.5);
     if(wf>.01&&v>0.){
       float fu=u/ww, fv=v/fh; vec2 ce=floor(vec2(fu,fv)); vec2 fr=fract(vec2(fu,fv))-.5; float ax=px/ww, ay=px/fh; float lod=smoothstep(.95,.34,max(ax,ay*.8)), lodF=smoothstep(1.25,.5,ay);
-      float wx=smoothstep(wf*.5+ax*.5,wf*.5-ax*.5,abs(fr.x)), wy=smoothstep(wfh*.5+ay*.5,wfh*.5-ay*.5,abs(fr.y-.04)); if(st==5&&r2<.4) wx=1.; if(st==4&&r2>.6) wx=1.;
+      float wx=smoothstep(wf*.5+ax*.5,wf*.5-ax*.5,abs(fr.x)), wy=smoothstep(wfh*.5+ay*.5,wfh*.5-ay*.5,abs(fr.y-.04)); if(st==5&&r2<.4) wx=1.; if(st==4&&r2>.88) wx=1.;
       ${'' /* too far to resolve windows, a facade still shows its floors as bands of glazing */}
       win=mix(mix(wf*wfh*.92,wy*wf*.96,lodF),wx*wy,lod)*top; id=h21(ce+vec2(r*311.,floor(th*20.)));
       vec3 gl=mix(vec3(.13,.15,.17),vec3(.26,.31,.35),r3); alb=mix(alb,mix(gl,wall*.55,glass*.35),win*(.86));

@@ -147,12 +147,14 @@ CURATED = {
     'Q2379440': ['National Bank of Slovakia', None],
     'Q739434': ['Slovak National Theatre', None],
     'Q782532': ["Primate's Palace, Bratislava", None],
-    'Q1055145': ['Old Town Hall (Bratislava)', None],
+    'Q439356': ['Old Town Hall (Bratislava)', None],
     'Q1786557': ['Incheba', None],
     'Q1093561': ['Tehelné pole', None],
-    'Q672625': ['M. R. Štefánik Airport', None],
-    'Q905895': ['Bratislava hlavná stanica', None],
-    'Q740290': ['Starý most', None],
+    'Q203932': ['Ondrej Nepela Arena', None],
+    'Q3489901': ['Aupark', None],
+    'Q828379': ['M. R. Štefánik Airport', None],
+    'Q899662': ['Bratislava hlavná stanica', None],
+    'Q435423': ['Starý most', None],
 }
 for q, val in CURATED.items():
     if q not in wiki_map:
