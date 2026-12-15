@@ -369,6 +369,78 @@ function devinCastleParts(): Part[] {
   ];
 }
 
+/** Zaha Hadid's Sky Park: 3 sculpted organic white-ribbed glass towers + Jurkovič Heating Plant brick hall & chimney. */
+function skyparkParts(): Part[] {
+  const SHELL: [number, number, number] = [0.90, 0.90, 0.88];
+  const GLASS: [number, number, number] = [0.22, 0.34, 0.42];
+  const BRICK: [number, number, number] = [0.56, 0.29, 0.22];
+  const parts: Part[] = [];
+  const towers: [number, number, number, number][] = [[-52, -16, 104, 0.4], [0, 36, 104, -0.2], [54, -8, 104, 0.8]];
+  for (const [tx, tz, h, rot] of towers) {
+    // Organic elliptical glass core + sculpted white balcony fins
+    const core = cyl(14, 15.5, h, 14, tx, h * 0.5, tz);
+    parts.push({ g: core, col: GLASS, emit: [0.45, 0.40, 0.28], fx: 3 });
+    for (let i = 0; i < 6; i++) {
+      const y = 10 + i * 16;
+      const fin = box(33, 2.2, 22, tx, y, tz, 0, rot + i * 0.08);
+      parts.push({ g: fin, col: SHELL, emit: [0.20, 0.20, 0.22] });
+    }
+    parts.push({ g: cyl(11, 14.5, 6, 14, tx, h + 3, tz), col: SHELL });
+  }
+  // Historic Jurkovič Heating Plant (brick hall + smokestack)
+  parts.push(
+    { g: box(32, 16, 20, -10, 8, -42), col: BRICK, emit: [0.25, 0.18, 0.12] },
+    { g: cyl(1.6, 2.5, 42, 10, -26, 21, -48), col: BRICK },
+  );
+  return parts;
+}
+
+/** Slovak National Theatre (SND) new building: white travertine wings, glass rotunda, and copper-clad flytower. */
+function theatreParts(): Part[] {
+  const STONE: [number, number, number] = [0.89, 0.86, 0.80];
+  const GLASS: [number, number, number] = [0.24, 0.36, 0.44];
+  const COPPER: [number, number, number] = [0.28, 0.42, 0.36];
+  return [
+    { g: box(82, 12, 48, 0, 6, 0), col: STONE, emit: [0.22, 0.20, 0.16] },
+    { g: box(52, 20, 34, 0, 16, -4), col: STONE, emit: [0.35, 0.30, 0.22], fx: 2 },
+    // Curved waterfront glass foyer drum
+    { g: cyl(22, 22, 15, 20, 0, 7.5, 22), col: GLASS, emit: [0.75, 0.62, 0.36], fx: 3 },
+    // Flytower crown
+    { g: box(28, 12, 24, 0, 31, -8), col: COPPER },
+  ];
+}
+
+/** Danubiana Meulensteen Art Museum: iconic boat-prow peninsula museum jutting into the Danube at Čunovo. */
+function danubianaParts(): Part[] {
+  const WHITE: [number, number, number] = [0.92, 0.91, 0.88];
+  const GLASS: [number, number, number] = [0.22, 0.35, 0.44];
+  const STONE: [number, number, number] = [0.58, 0.56, 0.52];
+  return [
+    // Stone peninsula dike base
+    { g: cyl(28, 36, 5, 8, 0, 2, 0), col: STONE },
+    // Boat-hull museum gallery
+    { g: box(52, 9, 22, 0, 8, 0), col: WHITE, emit: [0.42, 0.38, 0.28], fx: 2 },
+    { g: cyl(0, 14, 18, 4, 30, 8, 0, 0, -Math.PI / 2), col: WHITE },
+    { g: box(34, 3.5, 18, -4, 14.2, 0), col: GLASS, emit: [0.60, 0.52, 0.34], fx: 3 },
+  ];
+}
+
+/** Danube Port (Pálenisko) harbour gantry cranes. */
+function portCranesParts(): Part[] {
+  const BLUE: [number, number, number] = [0.18, 0.42, 0.66];
+  const YELLOW: [number, number, number] = [0.88, 0.68, 0.18];
+  const parts: Part[] = [];
+  for (const [cx, cz] of [[-95, -18], [0, 0], [95, 18]]) {
+    parts.push(
+      { g: box(10, 18, 10, cx, 9, cz), col: BLUE },
+      { g: box(2.4, 24, 2.4, cx, 28, cz), col: YELLOW, emit: [0.25, 0.20, 0.08] },
+      { g: box(32, 2.4, 2.4, cx + 10, 38, cz, 0, 0, 0.24), col: YELLOW },
+      { g: cyl(0.7, 0.7, 3, 6, cx + 22, 43, cz), col: [0.9, 0.15, 0.1], emit: [1.4, 0.12, 0.08], fx: 1 },
+    );
+  }
+  return parts;
+}
+
 function buildParts(kind: Spec['kind']): Part[] {
   switch (kind) {
     case 'castle': return castleParts();
@@ -379,6 +451,10 @@ function buildParts(kind: Spec['kind']): Part[] {
     case 'cathedral-spire': return cathedralSpireParts();
     case 'pyramid': return pyramidParts();
     case 'obelisk': return obeliskParts();
+    case 'skypark': return skyparkParts();
+    case 'theatre': return theatreParts();
+    case 'danubiana': return danubianaParts();
+    case 'port-cranes': return portCranesParts();
   }
 }
 

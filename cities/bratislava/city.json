@@ -7,7 +7,7 @@
   "description": "A miniature of Bratislava that runs on the real city's data.",
   "tz": "Europe/Bratislava",
   "center": { "lat": 48.1438, "lon": 17.1082 },
-  "bounds": { "south": 48.04, "west": 16.95, "north": 48.24, "east": 17.27 },
+  "bounds": { "south": 48.015, "west": 16.95, "north": 48.24, "east": 17.27 },
   "sea": [48.03, 16.93, 48.2, 17.28],
   "air": { "lat": 48.16, "lon": 17.15, "nm": 30 },
   "airport": {
@@ -71,7 +71,11 @@
     { "kind": "tv-tower", "name": "Kamzík TV Tower", "x": -1005, "z": -4303 },
     { "kind": "obelisk", "name": "Slavín War Memorial", "x": -641, "z": -1123, "rot": -0.3 },
     { "kind": "devin-castle", "name": "Devín Castle", "x": -9682, "z": -3336, "rot": 0.45 },
-    { "kind": "pyramid", "name": "Slovak Radio Building", "x": 428, "z": -1135 }
+    { "kind": "pyramid", "name": "Slovak Radio Building", "x": 428, "z": -1135 },
+    { "kind": "skypark", "name": "Sky Park", "x": 1320, "z": 225, "rot": 0.2 },
+    { "kind": "theatre", "name": "Slovak National Theatre", "x": 982, "z": 411, "rot": -0.22 },
+    { "kind": "danubiana", "name": "Danubiana Meulensteen Art Museum", "x": 7821, "z": 11880, "rot": -0.4 },
+    { "kind": "port-cranes", "name": "Danube Port Cranes", "x": 2739, "z": 812, "rot": -0.2 }
   ],
   "products": { "future": false, "tours": false, "past": false, "overlays": false, "years": false },
   "places": [
@@ -93,6 +97,7 @@
     ["Tehelné pole and Nové Mesto", { "x": 2121, "z": -2202, "dist": 2400, "az": 35, "tilt": 34 }],
     ["Danube Port", { "x": 2739, "z": 812, "dist": 3400, "az": 300, "tilt": 28 }],
     ["Rusovce and Jarovce", { "x": 2962, "z": 10096, "dist": 3200, "az": 15, "tilt": 30 }],
+    ["Danubiana and Čunovo", { "x": 7821, "z": 11880, "dist": 1600, "az": 315, "tilt": 26 }],
     ["M. R. Štefánik Airport", { "x": 7777, "z": -2935, "dist": 3400, "az": 310, "tilt": 32 }],
     ["Hlavná stanica", { "x": -119, "z": -1612, "dist": 1600, "az": 170, "tilt": 34 }],
     ["Whole city", { "x": 400, "z": -200, "dist": 36000, "az": 15, "tilt": 50 }]
@@ -142,7 +147,9 @@
     { "name": "TIPOS Aréna", "x": 2025, "z": -1920, "r": 100, "h": 28, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q203932", "Ondrej Nepela Arena", 1, 1], "hist": { "y": 1940, "style": "Modern multi-purpose ice arena" } },
     { "name": "Aupark Bratislava", "x": -110, "z": 1265, "r": 110, "h": 96, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q3489901", "Aupark", 1, 1], "hist": { "y": 2001, "style": "Contemporary shopping & office tower" } },
     { "name": "Hlavná stanica", "x": -119, "z": -1612, "r": 110, "h": 18, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q899662", "Bratislava hlavná stanica", 1, 1], "hist": { "y": 1848, "style": "Historic railway terminal" } },
-    { "name": "M. R. Štefánik Airport", "x": 7777, "z": -2935, "r": 160, "h": 22, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q828379", "M. R. Štefánik Airport", 1, 1], "hist": { "y": 1951, "style": "International airport terminal" } }
+    { "name": "M. R. Štefánik Airport", "x": 7777, "z": -2935, "r": 160, "h": 22, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q828379", "M. R. Štefánik Airport", 1, 1], "hist": { "y": 1951, "style": "International airport terminal" } },
+    { "name": "Sky Park", "x": 1320, "z": 225, "r": 130, "h": 104, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q97579154", "SKY PARK", 1, 1], "hist": { "y": 2020, "style": "Deconstructivist high-rise complex", "by": "Zaha Hadid Architects" } },
+    { "name": "Danubiana Meulensteen Art Museum", "x": 7821, "z": 11880, "r": 90, "h": 14, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1165115", "Danubiana Meulensteen Art Museum", 1, 1], "hist": { "y": 2000, "style": "Contemporary river peninsula museum", "by": "Peter Žalman" } }
   ],
   "showcase": {
     "preview": "summer",

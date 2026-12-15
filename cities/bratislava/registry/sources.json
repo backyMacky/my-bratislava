@@ -261,5 +261,29 @@
     },
     "limitations": "Atmospheric model grid estimate rather than street-level reference stations.",
     "adapter": "cities/bratislava/adapters/env/air-quality.ts"
+  },
+  {
+    "id": "shmu-aladin",
+    "name": "SHMÚ ALADIN Bratislava Weather Model",
+    "provider": "Slovak Hydrometeorological Institute (SHMÚ) via shmu.bmikuska.com",
+    "category": "weather",
+    "docs": "https://shmu.bmikuska.com/en",
+    "endpoint": "https://shmu.bmikuska.com/api/v1/now",
+    "dataType": "JSON ALADIN 4.5 km meteorological model (temperature, wind, pressure, rain, cloud cover) for 4 Bratislava stations",
+    "coverage": "Bratislava centrum, Airport, Koliba, Lamač",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "polled every 15 min",
+    "updateFrequency": "hourly",
+    "observedLatency": null,
+    "license": "Open SHMÚ ALADIN model JSON wrapper",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-15",
+      "result": "HTTP 200 JSON across 4 Bratislava stations"
+    },
+    "limitations": "Numerical ALADIN 4.5 km model output.",
+    "adapter": "cities/bratislava/adapters/env/shmu-aladin.ts"
   }
 ]

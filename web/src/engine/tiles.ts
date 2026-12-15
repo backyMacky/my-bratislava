@@ -37,10 +37,10 @@ export class City {
   private tiles = new Map<string, Tile>();
   private queue: Tile[] = []; private inflight = 0; private ready: (() => void)[] = [];
   private keepVec = CITY.monuments?.length
-    ? CITY.monuments.slice(0, 8).map((m) => {
-        const r = m.kind === 'castle' ? 58 : m.kind === 'devin-castle' ? 48 : m.kind === 'ufo-bridge' ? 34 : m.kind === 'arch-bridge' ? 0 : m.kind === 'pyramid' ? 42 : m.kind === 'tv-tower' ? 30 : m.kind === 'cathedral-spire' ? 22 : m.kind === 'obelisk' ? 22 : 18;
+    ? CITY.monuments.map((m) => {
+        const r = m.kind === 'castle' ? 58 : m.kind === 'devin-castle' ? 48 : m.kind === 'skypark' ? 95 : m.kind === 'theatre' ? 65 : m.kind === 'danubiana' ? 45 : m.kind === 'ufo-bridge' ? 34 : m.kind === 'arch-bridge' || m.kind === 'port-cranes' ? 0 : m.kind === 'pyramid' ? 42 : m.kind === 'tv-tower' ? 30 : m.kind === 'cathedral-spire' ? 22 : m.kind === 'obelisk' ? 22 : 18;
         return new THREE.Vector4(m.x, m.z, r, r);
-      }).filter((v) => v.z > 0)
+      }).filter((v) => v.z > 0).slice(0, 12)
     : keepFootprints(CITY.models ?? []).map(([x, z, hx, hz]) => new THREE.Vector4(x, z, hx, hz));
   private mats = { base: groundMaterial('base'), overlay: groundMaterial('overlay'), structure: groundMaterial('structure'), far: groundMaterial('far'), farov: groundMaterial('faroverlay'), bld: buildingMaterial(false, this.keepVec), bldFar: buildingMaterial(true, this.keepVec), water: waterMaterial('inland'), waterFar: waterMaterial('far'), sea: waterMaterial('sea') };
   private treeGeo = [treeGeometry(1), treeGeometry(0)];

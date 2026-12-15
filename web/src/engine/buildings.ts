@@ -9,13 +9,13 @@ void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vP=pos4.xyz*2047.93
 
 // styles: 0 wood 1 brick 2 brownstone 3 stone 4 concrete 5 glass 6 industrial 7 civic 8 structure 9 modern
 const FRAG = COMMON_FRAG + /* glsl */ `
-varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo,uKeepN; uniform vec4 uKeep[8];
+varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo,uKeepN; uniform vec4 uKeep[12];
 vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,float r){return r<.25?a:r<.5?b:r<.75?c:d;}
 void main(){
   REFLCLIP
   if(uMode>1.5&&farMasked(vL,uMaskLo)) discard;
   ${'' /* a landmark's far hull is a windowed box. Drop it where the full mesh stands, including a hull that straddles the tile edge and escapes the cell mask */}
-  if(uKeepN>0.&&int(vA.w+.5)!=4&&int(vA.w+.5)!=7){ for(int i=0;i<8;i++){ if(float(i)>=uKeepN) break; vec4 b=uKeep[i]; if(b.z>0.&&abs(vW.x-b.x)<b.z&&abs(vW.z-b.y)<b.w) discard; } }
+  if(uKeepN>0.&&int(vA.w+.5)!=4&&int(vA.w+.5)!=7){ for(int i=0;i<12;i++){ if(float(i)>=uKeepN) break; vec4 b=uKeep[i]; if(b.z>0.&&abs(vW.x-b.x)<b.z&&abs(vW.z-b.y)<b.w) discard; } }
   vec3 N=normalize(cross(dFdx(vP),dFdy(vP))); vec3 V=normalize(cameraPosition-vW); if(dot(N,V)<0.) N=-N;
   int st=int(vA.x+.5); float r=floor(vA.y+.5)/255., H=floor(vA.z+.5); int tint=int(vA.w+.5); float r2=fract(r*7.31+.13), r3=fract(r*17.7+.41); float px=max(length(dFdx(vP)),length(dFdy(vP)));
   vec3 wall,roof; float fh=3.3, ww=2.6, wf=.46, wfh=.5; float glass=0.;
@@ -97,7 +97,7 @@ void main(){
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
 }`;
 export function buildingMaterial(far: boolean, keep?: THREE.Vector4[]) {
-  const uKeep = Array.from({ length: 8 }, (_, i) => keep?.[i] ?? new THREE.Vector4(0, 0, -1, -1));
+  const uKeep = Array.from({ length: 12 }, (_, i) => keep?.[i] ?? new THREE.Vector4(0, 0, -1, -1));
   return new THREE.ShaderMaterial({ uniforms: { ...U, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 }, uKeep: { value: uKeep }, uKeepN: { value: keep?.length ?? 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
 }
 
@@ -107,16 +107,16 @@ export function buildingMaterial(far: boolean, keep?: THREE.Vector4[]) {
  * things, or the Capitol and the Library of Congress throw a box-shaped shadow from a block nobody can see.
  */
 export function farDepthMaterial(keep?: THREE.Vector4[]) {
-  const uKeep = Array.from({ length: 8 }, (_, i) => keep?.[i] ?? new THREE.Vector4(0, 0, -1, -1));
+  const uKeep = Array.from({ length: 12 }, (_, i) => keep?.[i] ?? new THREE.Vector4(0, 0, -1, -1));
   return new THREE.ShaderMaterial({
     uniforms: { uYear: U.uYear, uMaskLo: { value: 0 }, uKeep: { value: uKeep }, uKeepN: { value: keep?.length ?? 0 } },
     vertexShader: /* glsl */ `precision highp float; attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec2 vL; varying float vT;
       void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; vT=floor(attr.w*255.+.5); gl_Position=projectionMatrix*viewMatrix*w;
         if(floor(yr4.x*255.+.5)+floor(yr4.y*255.+.5)*256.>uYear) gl_Position=vec4(2.,2.,2.,1.); }`,
-    fragmentShader: /* glsl */ `precision highp float; uniform float uMaskLo,uKeepN; uniform vec4 uKeep[8]; varying vec3 vW; varying vec2 vL; varying float vT;
+    fragmentShader: /* glsl */ `precision highp float; uniform float uMaskLo,uKeepN; uniform vec4 uKeep[12]; varying vec3 vW; varying vec2 vL; varying float vT;
       bool farMasked(vec2 L,float mask){ vec2 c=floor((vec2(L.x,-L.y)+2000.)/1000.); if(c.x<0.||c.x>3.||c.y<0.||c.y>3.) return false; int b=int(c.y)*4+int(c.x); return ((int(mask+.5)>>b)&1)==1; }
       void main(){ if(farMasked(vL,uMaskLo)) discard;
-        if(uKeepN>0.&&int(vT+.5)!=4&&int(vT+.5)!=7){ for(int i=0;i<8;i++){ if(float(i)>=uKeepN) break; vec4 b=uKeep[i]; if(b.z>0.&&abs(vW.x-b.x)<b.z&&abs(vW.z-b.y)<b.w) discard; } } }`,
+        if(uKeepN>0.&&int(vT+.5)!=4&&int(vT+.5)!=7){ for(int i=0;i<12;i++){ if(float(i)>=uKeepN) break; vec4 b=uKeep[i]; if(b.z>0.&&abs(vW.x-b.x)<b.z&&abs(vW.z-b.y)<b.w) discard; } } }`,
     side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 2,
   });
 }
