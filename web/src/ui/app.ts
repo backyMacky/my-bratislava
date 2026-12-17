@@ -13,7 +13,7 @@ import { frameActivity, onCity, type Pose } from '../engine/camera.ts';
 import { DisplayOptions } from './options.ts';
 import { isPhone } from '../engine/device.ts';
 import { CITY, ENGINE } from '../../../shared/city.ts';
-import { airportScore, gaugeScore, landmarkScore, layerScore, listedAirports, presentName, scoreName, scoreText } from './search.ts';
+import { LAYER_ALIASES, SearchIndex, foldDiacritics, gaugeScoreFolded, listedAirports, presentName, scoreFoldedName, type SearchEntry, type SearchHit } from './search.ts';
 import { landmarkSearchAliases } from '../engine/landmarks.ts';
 import { recordOf, type BuildingRecord, type RecordsMeta } from '../live/records.ts';
 import { railCard } from './rail-card.ts';
@@ -244,11 +244,11 @@ export class App {
   toggle(id: string) { if (this.open === id) this.close(); else { this.close(); this.open = id; this.drawer.hidden = false; this.drawer.className = 'drawer d-' + id; document.getElementById('b-' + id)?.classList.add('on'); ({ search: () => this.renderSearch(), layers: () => this.renderLayers(), places: () => this.renderPlaces(), time: () => this.renderTime(), sources: () => void this.renderSources(), settings: () => this.renderSettings(), about: () => this.renderAbout() } as any)[id]?.(); } }
   close() { this.open = ''; this.drawer.hidden = true; this.drawer.replaceChildren(); document.querySelectorAll('.ib.on').forEach((b) => b.classList.remove('on')); (document.activeElement as HTMLElement)?.blur?.(); }
   private routeCount(id: string) { const rail = Object.values(this.fleet.rail); if (id === 'rail') return rail.filter((r) => r.type === 'subway' || r.type === 'lightrail').length; if (id === 'commuter') return rail.filter((r) => r.type === 'commuter' || r.type === 'amtrak').length; if (id === 'sea') return rail.filter((r) => r.type === 'ferry').length; if (id === 'bus') return Object.keys(this.fleet.bus).length; return 0; }
-  private renderLayers() { const gs = [...new Set(LAYERS.map((l) => l.group))]; const cnt = new Map<string, number>(); for (const e of this.live.entities.values()) { const l = layerOfEntity(e); if (l) cnt.set(l.id, (cnt.get(l.id) ?? 0) + 1); } for (const e of this.live.events.values()) { const l = layerOfEvent(e); if (l) cnt.set(l.id, (cnt.get(l.id) ?? 0) + 1); }
+  private renderLayers() { const gs = [...new Set(LAYERS.map((l) => l.group))];
     const bike = this.live.get<{ mapped?: number; listed?: number }>('bikeshare');
     this.drawer.replaceChildren(h('div', { class: 'dh' }, h('h2', {}, 'Layers'), h('button', { onclick: () => { const any = LAYERS.some((l) => l.on); for (const l of LAYERS) l.on = !any; this.layerChange(); this.renderLayers(); } }, LAYERS.some((l) => l.on) ? 'Clear' : 'All')), ...gs.flatMap((g) => {
       const rows = LAYERS.filter((l) => l.group === g).flatMap((l) => {
-        const vehicles = cnt.get(l.id) ?? 0, routes = this.routeCount(l.id), shown = Math.max(vehicles, routes);
+        const vehicles = this.live.layerTotal(l.id), routes = this.routeCount(l.id), shown = Math.max(vehicles, routes);
         const liveOff = CITY.id === 'dc' && vehicles === 0 && (l.id === 'transitalerts' || ((l.id === 'rail' || l.id === 'commuter' || l.id === 'sea') && routes === 0));
         const unpublished = l.note === 'not published';
         const wardLayer = l.note === 'by ward';
@@ -260,22 +260,34 @@ export class App {
       return rows.length ? [h('fieldset', {}, h('legend', {}, g), ...rows)] : [];
     }), h('fieldset', {}, h('legend', {}, 'View'), this.sw('Underground', !!this.fleet.xray, (v) => this.underground(v)), this.sw('Names', this.labelsOn(), (v) => this.setLabels(v)), this.sw('Trails', this.fleet.trails, (v) => (this.fleet.trails = v)), this.sw('Plain model', !!get('plain', false), (v) => { put('plain', v); this.hooks.plain(v); }))); }
   labelsOn: () => boolean = () => true; setLabels: (v: boolean) => void = () => {}; private layerChange() { saveLayers(); this.world.invalidate(); this.hooks.radar(); this.hooks.overlays?.(); this.renderFeed(); }
-  private wardToast(l: { id: string; name: string }) { const n = [...this.live.events.values()].filter((e) => layerOfEvent(e)?.id === l.id).length; return n ? `${l.name}: ${n} wards` : `${l.name} is on. Counts appear when the feed has them.`; }
+  private wardToast(l: { id: string; name: string }) { const n = this.live.layerEventCount(l.id); return n ? `${l.name}: ${n} wards` : `${l.name} is on. Counts appear when the feed has them.`; }
   private sw(name: string, v: boolean, fn: (v: boolean) => void) { return h('label', { class: 'ly' }, h('input', { type: 'checkbox', checked: v, onchange: (e: Event) => fn((e.target as HTMLInputElement).checked) }), h('i'), h('span', {}, name), h('b')); }
-  private renderSearch() {
-    const inp = h('input', { type: 'search', placeholder: 'A place, route, flight, vessel or event', 'aria-label': 'Search', autocomplete: 'off', spellcheck: false }), out = h('ul', { class: 'res' }); let first: (() => void) | null = null; const run = () => {
-      const q = inp.value.trim().toLowerCase(), hits: { n: string; s: string; w: number; f: () => void }[] = []; if (q.length < 1) { out.replaceChildren(h('li', { class: 'hint' }, TEXT.searchHint ?? 'Try a street, a place, a flight or a route.')); first = null; return; }
-      const add = (name: string, s: string, w: number, f: () => void) => { if (w <= 0) return; const p = presentName(name); hits.push({ n: p.n, s: p.s ?? s, w, f }); };
-      for (const e of this.live.entities.values()) { const p = e.props as any, mv = MOVING.has(e.kind), toward = p.headsign || p.to, nm = mv && e.kind !== 'aircraft' && e.kind !== 'vessel' ? `${['Red', 'Orange', 'Blue'].includes(p.route) ? p.route + ' Line' : /^Green/.test(p.route ?? '') ? 'Green Line ' + p.route.slice(-1) : e.label}${toward ? ' to ' + toward : ''}` : e.label, w = Math.max(scoreName(q, nm), scoreName(q, String(p.callsign ?? '')), scoreName(q, String(p.typeName ?? '')) * 0.7, e.kind === 'station' ? scoreName(q, e.label) * 1.3 : 0, e.kind === 'venue' ? scoreName(q, e.label) * 1.5 : 0, e.kind === 'gauge' ? gaugeScore(q, e.label, e.kind) : 0); add(nm, p.typeName ?? (mv ? (p.stop ? `near ${p.stop}` : e.kind) : (layerOfEntity(e)?.name ?? e.kind)), w * (mv ? 0.95 : e.kind === 'gauge' ? 1 : 1), () => this.select({ t: 'entity', id: e.id }, true)); }
-      for (const e of this.live.events.values()) add(e.title, [e.place, e.start ? fWhen(e.start) : ''].filter(Boolean).join(' · '), Math.max(scoreName(q, e.title), scoreName(q, e.place ?? '') * 0.6) * 0.85, () => this.select({ t: 'event', id: e.id }, true));
-      for (const p of this.poi) add(p.n, p.k, scoreName(q, p.n) * (1 + p.w * 0.4), () => { this.select({ t: 'place', name: p.n, kind: p.k, x: p.x, z: p.z }, true); });
-      for (const s of this.streets) add(s[0], this.hoodAt(s[1], s[2]) ?? 'Street', scoreName(q, s[0]) * 0.8, () => { this.select({ t: 'place', name: s[0], kind: 'Street', x: s[1], z: s[2] }, true); });
-      for (const d of this.hoods) add(d.n, 'Neighborhood', scoreName(q, d.n) * 1.8, () => this.explore(d.n));
-      for (const [n, p] of VIEWS) add(n, 'Place', scoreName(q, n) * 2.2, () => this.en.rig.flyTo(p));
-      for (const m of CITY.models ?? []) {
-        const w = landmarkScore(q, m.name, landmarkSearchAliases(m.name));
-        if (!w) continue;
-        add(m.name, 'Landmark', w * 2.6, () => {
+  private staticSearchIdx = new SearchIndex<() => void>();
+  private staticSearchStamp = '';
+  private ensureSearchIndex(): SearchIndex<() => void> {
+    const stamp = `${this.poi.length}:${this.streets.length}:${this.hoods.length}:${this.names.size}:${LAYERS.length}`;
+    if (stamp === this.staticSearchStamp) return this.staticSearchIdx;
+    this.staticSearchStamp = stamp;
+    const entries: SearchEntry<() => void>[] = [];
+    for (const p of this.poi) {
+      entries.push({ name: p.n, subtitle: p.k, weight: 1 + p.w * 0.4, payload: () => this.select({ t: 'place', name: p.n, kind: p.k, x: p.x, z: p.z }, true) });
+    }
+    for (const s of this.streets) {
+      entries.push({ name: s[0], subtitle: () => this.hoodAt(s[1], s[2]) ?? 'Street', weight: 0.8, payload: () => this.select({ t: 'place', name: s[0], kind: 'Street', x: s[1], z: s[2] }, true) });
+    }
+    for (const d of this.hoods) {
+      entries.push({ name: d.n, subtitle: 'Neighborhood', weight: 1.8, payload: () => this.explore(d.n) });
+    }
+    for (const [n, p] of VIEWS) {
+      entries.push({ name: n, subtitle: 'Place', weight: 2.2, payload: () => this.en.rig.flyTo(p) });
+    }
+    for (const m of CITY.models ?? []) {
+      entries.push({
+        name: m.name,
+        subtitle: 'Landmark',
+        weight: 2.6,
+        aliases: landmarkSearchAliases(m.name),
+        payload: () => {
           const base = this.en.city.height(m.x, m.z);
           const hm = m.hist;
           const rec = m.wk || hm ? {
@@ -284,12 +296,57 @@ export class App {
             ...(m.wk ? { wk: m.wk } : {}),
           } : undefined;
           this.select({ t: 'building', name: m.name, x: m.x, z: m.z, top: base + (m.h ?? 30), base, kick: 'Landmark', prov: m.credit ? `Model: © ${m.credit}` : undefined, ...(rec ? { rec } : {}) }, true);
-        });
-      }
-      for (const ap of listedAirports(CITY)) { const w = airportScore(q, ap); add(ap.name, `${ap.iata} · ${ap.icao}`, w * 2.4, () => this.fly(ap.lon, ap.lat, 4200)); }
-      for (const ly of LAYERS) { const w = layerScore(q, ly.id, ly.name); if (!w) continue; add(ly.name, 'Layer', w, () => { ly.on = true; this.layerChange(); const evs = [...this.live.events.values()].filter((e) => layerOfEvent(e)?.id === ly.id); const ev = evs.find((e) => e.lat != null) ?? evs[0]; const en = ev ? undefined : [...this.live.entities.values()].find((e) => layerOfEntity(e)?.id === ly.id); if (ev) { this.select({ t: 'event', id: ev.id }, ev.lat != null); if (ly.note === 'by ward') this.say(this.wardToast(ly)); } else if (en) this.select({ t: 'entity', id: en.id }, true); else if (ly.note === 'by ward') this.say(this.wardToast(ly)); }); }
-      for (const name of this.names.values()) add(name, 'Data source', scoreName(q, name) * 1.15, () => this.toggle('sources'));
-      const seen = new Map<string, number>(); hits.sort((a, b) => b.w - a.w); const l = hits.filter((x) => { const k = x.n + x.s, n = seen.get(x.n) ?? 0; seen.set(x.n, n + 1); return n < 2 && !seen.has('#' + k) && seen.set('#' + k, 1); }).slice(0, 14); first = l[0]?.f ?? null; out.replaceChildren(...l.map((x) => h('li', {}, h('button', { onclick: () => { this.close(); x.f(); } }, h('span', {}, x.n), h('em', {}, x.s))))); if (!l.length) out.append(h('li', { class: 'hint' }, 'No match.'));
+        },
+      });
+    }
+    for (const ap of listedAirports(CITY)) {
+      entries.push({
+        name: ap.name,
+        subtitle: `${ap.iata} · ${ap.icao}`,
+        weight: 2.4,
+        aliases: [ap.iata, ap.icao, ...(ap.aliases ?? [])],
+        payload: () => this.fly(ap.lon, ap.lat, 4200),
+      });
+    }
+    for (const ly of LAYERS) {
+      entries.push({
+        name: ly.name,
+        subtitle: 'Layer',
+        weight: 1,
+        exactAliases: LAYER_ALIASES[ly.id],
+        payload: () => {
+          ly.on = true;
+          this.layerChange();
+          const evMap = this.live.eventsInLayer(ly.id);
+          let ev: CityEvent | undefined, firstEv: CityEvent | undefined;
+          for (const item of evMap.values()) {
+            firstEv ??= item;
+            if (item.lat != null) { ev = item; break; }
+          }
+          ev ??= firstEv;
+          let en: Entity | undefined;
+          if (!ev) {
+            for (const item of this.live.entitiesInLayer(ly.id).values()) { en = item; break; }
+          }
+          if (ev) { this.select({ t: 'event', id: ev.id }, ev.lat != null); if (ly.note === 'by ward') this.say(this.wardToast(ly)); }
+          else if (en) this.select({ t: 'entity', id: en.id }, true);
+          else if (ly.note === 'by ward') this.say(this.wardToast(ly));
+        },
+      });
+    }
+    for (const name of this.names.values()) {
+      entries.push({ name, subtitle: 'Data source', weight: 1.15, payload: () => this.toggle('sources') });
+    }
+    return this.staticSearchIdx.build(entries);
+  }
+  private renderSearch() {
+    const inp = h('input', { type: 'search', placeholder: 'A place, route, flight, vessel or event', 'aria-label': 'Search', autocomplete: 'off', spellcheck: false }), out = h('ul', { class: 'res' }); let first: (() => void) | null = null; const run = () => {
+      const fq = foldDiacritics(inp.value.trim()), hits: SearchHit<() => void>[] = []; if (fq.length < 1) { out.replaceChildren(h('li', { class: 'hint' }, TEXT.searchHint ?? 'Try a street, a place, a flight or a route.')); first = null; return; }
+      const add = (name: string, s: string, w: number, payload: () => void) => { if (w <= 0) return; const p = presentName(name); hits.push({ n: p.n, s: p.s ?? s, w, payload }); };
+      for (const e of this.live.entities.values()) { const p = e.props as any, mv = MOVING.has(e.kind), toward = p.headsign || p.to, nm = mv && e.kind !== 'aircraft' && e.kind !== 'vessel' ? `${['Red', 'Orange', 'Blue'].includes(p.route) ? p.route + ' Line' : /^Green/.test(p.route ?? '') ? 'Green Line ' + p.route.slice(-1) : e.label}${toward ? ' to ' + toward : ''}` : e.label, w = Math.max(scoreFoldedName(fq, nm), p.callsign ? scoreFoldedName(fq, String(p.callsign)) : 0, p.typeName ? scoreFoldedName(fq, String(p.typeName)) * 0.7 : 0, e.kind === 'station' ? scoreFoldedName(fq, e.label) * 1.3 : 0, e.kind === 'venue' ? scoreFoldedName(fq, e.label) * 1.5 : 0, e.kind === 'gauge' ? gaugeScoreFolded(fq, e.label, e.kind) : 0); add(nm, p.typeName ?? (mv ? (p.stop ? `near ${p.stop}` : e.kind) : (layerOfEntity(e)?.name ?? e.kind)), w * (mv ? 0.95 : 1), () => this.select({ t: 'entity', id: e.id }, true)); }
+      for (const e of this.live.events.values()) { const w = Math.max(scoreFoldedName(fq, e.title), e.place ? scoreFoldedName(fq, e.place) * 0.6 : 0) * 0.85; if (w > 0) add(e.title, [e.place, e.start ? fWhen(e.start) : ''].filter(Boolean).join(' · '), w, () => this.select({ t: 'event', id: e.id }, true)); }
+      this.ensureSearchIndex().queryInto(fq, hits, true);
+      const seen = new Map<string, number>(); hits.sort((a, b) => b.w - a.w); const l = hits.filter((x) => { const k = x.n + x.s, n = seen.get(x.n) ?? 0; seen.set(x.n, n + 1); return n < 2 && !seen.has('#' + k) && seen.set('#' + k, 1); }).slice(0, 14); first = l[0]?.payload ?? null; out.replaceChildren(...l.map((x) => h('li', {}, h('button', { onclick: () => { this.close(); x.payload(); } }, h('span', {}, x.n), h('em', {}, x.s))))); if (!l.length) out.append(h('li', { class: 'hint' }, 'No match.'));
     }; inp.addEventListener('input', run); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && first) { const f = first; this.close(); f(); } if (e.key === 'ArrowDown') { e.preventDefault(); out.querySelector('button')?.focus(); } }); this.drawer.replaceChildren(inp, out); run(); inp.focus();
   }
   // ------------------------------------------------------------ places

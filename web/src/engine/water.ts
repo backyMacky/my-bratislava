@@ -24,7 +24,8 @@ void main(){
   // body: green-grey in the shallows, deepening to a cold Atlantic blue, unless the city's look says otherwise
   vec3 wc=mix(uWater0,uWater1,smoothstep(0.,.13,sd)); wc=mix(wc,uWater2,smoothstep(.2,1.,sd));
   wc*=.94+.12*noise(vW.xz*.0006+uCloudOff*.3);
-  float sh=shadowAt(vW,vec3(0.,1.,0.)); sh=mix(1.,sh,clamp(dot(uSunCol,vec3(.333))*.75-.1,0.,1.))*cloudShadow(vW); /* tower shadows leave the water as the sun does */
+  float sunW=clamp(dot(uSunCol,vec3(.333))*.75-.1,0.,1.);
+  float sh=(sunW>.001?mix(1.,shadowAt(vW,vec3(0.,1.,0.)),sunW):1.)*(uCloud>.01?cloudShadow(vW):1.); /* tower shadows leave the water as the sun does */
   vec3 c=wc*(uSunCol*(.22+.5*max(uSunDir.y,0.))*(.35+.65*sh)+uSkyCol*1.05);
 
   // sky, then the city itself: the scene mirrored about the waterline, broken by the waves and drawn out toward the viewer
@@ -44,10 +45,15 @@ void main(){
   c=mix(c,env,k)+tail*1.9;
 
   // sun: a broad glint and a field of sparkle; moon: a soft path
-  vec3 Hv=normalize(V+uSunDir); float nh=max(dot(N,Hv),0.), day=smoothstep(-.02,.1,uSunDir.y)*(1.-uCloud*.8)*sh;
-  float spark=smoothstep(.56,.9,noise(vW.xz*.23+uWind*uTime*.045))*fade;
-  c+=uSunCol*(pow(nh,mix(90.,420.,fade))*.5+pow(nh,700.)*spark*5.)*day;
-  c+=vec3(.5,.6,.85)*uMoon*pow(max(dot(N,normalize(V+uMoonDir)),0.),160.)*.4;
+  float day=smoothstep(-.02,.1,uSunDir.y)*(1.-uCloud*.8)*sh;
+  if(day>.001){
+    vec3 Hv=normalize(V+uSunDir); float nh=max(dot(N,Hv),0.);
+    float spark=smoothstep(.56,.9,noise(vW.xz*.23+uWind*uTime*.045))*fade;
+    c+=uSunCol*(pow(nh,mix(90.,420.,fade))*.5+pow(nh,700.)*spark*5.)*day;
+  }
+  if(uMoon>.001){
+    c+=vec3(.5,.6,.85)*uMoon*pow(max(dot(N,normalize(V+uMoonDir)),0.),160.)*.4;
+  }
 
   if(uInland<.5){
     float foam=smoothstep(.035,0.,sd)*smoothstep(.42,.75,noise(vW.xz*.02+vec2(uTime*.01,sin(uTime*.4)*.02)))*smoothstep(14.,2.,px);
@@ -66,4 +72,61 @@ export function waterMaterial(kind: 'sea' | 'inland' | 'far') {
   const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...shore, ...body, uInland: { value: kind === 'sea' ? 0 : 1 }, uMode: { value: kind === 'far' ? 2 : 0 }, uMaskLo: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG });
   if (kind === 'sea') { m.polygonOffset = true; m.polygonOffsetFactor = 2.5; m.polygonOffsetUnits = 16; } else m.side = THREE.DoubleSide;
   return m;
+}
+
+/**
+ * Dirty-checks planar water reflection inputs (camera pose, water level, lighting, loaded city tiles, and active dynamic casters).
+ * Skips redundant reflection scene passes completely when the scene and camera are stationary with no moving reflections,
+ * while maintaining half-rate cadence during camera motion.
+ */
+export class WaterReflTracker {
+  private tick = 0;
+  private dirty = true;
+  private px = NaN; private pz = NaN; private dist = NaN; private az = NaN; private tilt = NaN;
+  private waterY = NaN; private sunX = NaN; private sunY = NaN; private lamps = NaN; private cloud = NaN;
+  private built = -1; private casters = -1; private lights = -1;
+  private staticAge = 0;
+
+  invalidate() { this.dirty = true; }
+
+  shouldRender(
+    pose: { x: number; z: number; dist: number; az: number; tilt: number },
+    waterY: number,
+    sunX: number,
+    sunY: number,
+    lamps: number,
+    cloud: number,
+    built: number,
+    casters: number,
+    lights: number,
+    hasDynamicCasters: boolean,
+  ): boolean {
+    if (!this.dirty && ++this.tick % 2 !== 0) return false;
+    const epsPos = Math.max(0.15, pose.dist * 0.0004);
+    const same =
+      !this.dirty &&
+      built === this.built &&
+      casters === this.casters &&
+      lights === this.lights &&
+      Math.abs(pose.x - this.px) <= epsPos &&
+      Math.abs(pose.z - this.pz) <= epsPos &&
+      Math.abs(pose.dist - this.dist) <= epsPos &&
+      Math.abs(pose.az - this.az) <= 0.04 &&
+      Math.abs(pose.tilt - this.tilt) <= 0.04 &&
+      Math.abs(waterY - this.waterY) <= 0.01 &&
+      Math.abs(sunX - this.sunX) <= 0.002 &&
+      Math.abs(sunY - this.sunY) <= 0.002 &&
+      Math.abs(lamps - this.lamps) <= 0.005 &&
+      Math.abs(cloud - this.cloud) <= 0.01;
+    if (same) {
+      if (!hasDynamicCasters) return false;
+      if (++this.staticAge < 2) return false;
+    }
+    this.dirty = false;
+    this.staticAge = 0;
+    this.px = pose.x; this.pz = pose.z; this.dist = pose.dist; this.az = pose.az; this.tilt = pose.tilt;
+    this.waterY = waterY; this.sunX = sunX; this.sunY = sunY; this.lamps = lamps; this.cloud = cloud;
+    this.built = built; this.casters = casters; this.lights = lights;
+    return true;
+  }
 }

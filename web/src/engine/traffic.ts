@@ -13,6 +13,8 @@ export interface RoadSeg {
   tx: number; tz: number;
   /** unit right normal (-tz, tx) */
   rx: number; rz: number;
+  /** precomputed segment midpoint and pitch trig basis for zero-trig instance matrix composition */
+  mx?: number; mz?: number; cosP?: number; sinP?: number;
   /** road class: 30 street, 31 avenue, 32 highway */
   cls: number;
   /** road total width in metres */
@@ -146,21 +148,42 @@ function makePool(geo: THREE.BufferGeometry, cap: number): Pool {
   return { mesh, tint, state, n: 0, cap };
 }
 
+/**
+ * Direct trig-free YXZ rotation + uniform scale + translation write into an InstancedMesh Float32Array.
+ * Matches Euler(atan2(dy, len), atan2(-fx, -fz), 0, 'YXZ') + Matrix4.compose(pos, quat, (ex, ex, ex)).
+ */
+export function composeCarMatrix(
+  out: Float32Array,
+  mOff: number,
+  x: number,
+  y: number,
+  z: number,
+  fx: number,
+  fz: number,
+  cosP: number,
+  sinP: number,
+  ex: number,
+): void {
+  out[mOff] = -fz * ex;            out[mOff + 1] = 0;         out[mOff + 2] = fx * ex;             out[mOff + 3] = 0;
+  out[mOff + 4] = -fx * sinP * ex; out[mOff + 5] = cosP * ex; out[mOff + 6] = -fz * sinP * ex;     out[mOff + 7] = 0;
+  out[mOff + 8] = -fx * cosP * ex; out[mOff + 9] = -sinP * ex; out[mOff + 10] = -fz * cosP * ex;   out[mOff + 11] = 0;
+  out[mOff + 12] = x;              out[mOff + 13] = y;        out[mOff + 14] = z;                  out[mOff + 15] = 1;
+}
+
 /** Real 3D instanced street cars driving smoothly along baked road and bridge ribbons. */
 export class Traffic {
   group = new THREE.Group();
   private pools: [Pool, Pool, Pool];
-  private mat = new THREE.Matrix4();
-  private pos = new THREE.Vector3();
-  private quat = new THREE.Quaternion();
-  private scl = new THREE.Vector3();
-  private euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  private baseGeos: THREE.BufferGeometry[];
+  private wasActive = false;
 
   constructor(private en: Engine) {
+    const g0 = sedanGeo(), g1 = suvGeo(), g2 = vanGeo();
+    this.baseGeos = [g0, g1, g2];
     this.pools = [
-      makePool(sedanGeo(), 1400),
-      makePool(suvGeo(), 850),
-      makePool(vanGeo(), 350),
+      makePool(g0, 1400),
+      makePool(g1, 850),
+      makePool(g2, 350),
     ];
     for (const p of this.pools) {
       this.group.add(p.mesh);
@@ -172,7 +195,10 @@ export class Traffic {
   update(time: number) {
     const on = U.uTrafficOn.value > 0.5 && this.en.rig.pose.dist < 6200;
     if (!on) {
-      for (const p of this.pools) { p.mesh.count = 0; p.mesh.visible = false; }
+      if (this.wasActive) {
+        for (const p of this.pools) { p.n = 0; p.mesh.count = 0; p.mesh.visible = false; }
+        this.wasActive = false;
+      }
       return;
     }
 
@@ -182,17 +208,32 @@ export class Traffic {
     const density = Math.max(0.28, U.uTraffic.value);
     // Slight miniature exaggeration when zoomed out so cars stay crisp and readable
     const ex = Math.min(1.9, Math.max(1.05, 0.9 + this.en.rig.pose.dist / 3200));
-    this.scl.set(ex, ex, ex);
 
-    for (const p of this.pools) p.n = 0;
+    const p0 = this.pools[0], p1 = this.pools[1], p2 = this.pools[2];
+    p0.n = 0; p1.n = 0; p2.n = 0;
 
     const segs = this.en.city.activeRoads(focus.x, focus.z, maxR2);
+    const nColors = COLORS.length;
+
     for (let si = 0; si < segs.length; si++) {
       const s = segs[si];
+      const sSpan = s.s1 - s.s0;
+      if (sSpan <= 0) continue;
+      const invSpan = 1 / sSpan;
+      const dxSeg = s.x1 - s.x0, dySeg = s.y1 - s.y0, dzSeg = s.z1 - s.z0;
+      let cosP = s.cosP!, sinP0 = s.sinP!;
+      if (cosP === undefined) {
+        const hyp = Math.hypot(s.len, dySeg) || 1;
+        cosP = s.len / hyp;
+        sinP0 = dySeg / hyp;
+      }
+
       const nLanes = Math.max(1, s.lanes);
       const laneW = Math.max(2.6, (s.w - (s.cls === 32 ? 2.0 : 1.4)) / nLanes);
       const baseSpeed = s.cls === 32 ? 22 : s.cls === 31 ? 13 : 8;
       const baseGap = s.cls === 32 ? 36 : s.cls === 31 ? 34 : 52;
+      const invGap = 1 / baseGap;
+      const jitterScale = baseGap * 0.30;
       const spawnProb = density * (s.cls === 32 ? 0.95 : s.cls === 31 ? 0.78 : 0.44);
 
       for (let ln = 0; ln < nLanes; ln++) {
@@ -200,53 +241,80 @@ export class Traffic {
         const dir = s.oneway ? 1 : ln >= nLanes * 0.5 ? 1 : -1;
         const speed = baseSpeed * (0.88 + 0.24 * h1(s.seed + ln * 13.7));
         const offset = -laneW * nLanes * 0.5 + (ln + 0.5) * laneW;
+        const offX = s.rx * offset, offZ = s.rz * offset;
         // Continuous world-along position so cars glide seamlessly across curves, bridges, and tile seams
         const travel = dir * time * speed;
-        const kStart = Math.floor((s.s0 - travel) / baseGap) - 1;
-        const kEnd = Math.ceil((s.s1 - travel) / baseGap) + 1;
-        const pitch = Math.atan2(dir * (s.y1 - s.y0), s.len);
-        const yaw = Math.atan2(-(dir * s.tx), -(dir * s.tz));
+        const kStart = Math.floor((s.s0 - travel) * invGap) - 1;
+        const kEnd = Math.ceil((s.s1 - travel) * invGap) + 1;
+
+        const fx = dir * s.tx, fz = dir * s.tz, sinP = dir * sinP0;
+        const m0 = -fz * ex, m2 = fx * ex;
+        const m4 = -fx * sinP * ex, m5 = cosP * ex, m6 = -fz * sinP * ex;
+        const m8 = -fx * cosP * ex, m9 = -sinP * ex, m10 = -fz * cosP * ex;
+        const cidBase = s.seed * 97 + ln * 31;
 
         for (let k = kStart; k <= kEnd; k++) {
-          const cid = s.seed * 97 + ln * 31 + k * 7.3;
+          const cid = cidBase + k * 7.3;
           if (h1(cid) > spawnProb) continue;
-          const carS = k * baseGap + travel + (h1(cid + 1.9) - 0.5) * baseGap * 0.30;
+          const carS = k * baseGap + travel + (h1(cid + 1.9) - 0.5) * jitterScale;
           if (carS < s.s0 || carS >= s.s1) continue;
 
-          const u = (carS - s.s0) / (s.s1 - s.s0);
-          const x = s.x0 + (s.x1 - s.x0) * u + s.rx * offset;
-          const y = s.y0 + (s.y1 - s.y0) * u + 0.12;
-          const z = s.z0 + (s.z1 - s.z0) * u + s.rz * offset;
+          const u = (carS - s.s0) * invSpan;
+          const x = s.x0 + dxSeg * u + offX;
+          const y = s.y0 + dySeg * u + 0.12;
+          const z = s.z0 + dzSeg * u + offZ;
 
           const kindRoll = h1(cid + 5.1);
-          const pi = kindRoll > 0.88 ? 2 : kindRoll > 0.55 ? 1 : 0;
-          const pool = this.pools[pi];
+          const pool = kindRoll > 0.88 ? p2 : kindRoll > 0.55 ? p1 : p0;
           if (pool.n >= pool.cap) continue;
 
-          this.pos.set(x, y, z);
-          this.euler.set(pitch, yaw, 0);
-          this.quat.setFromEuler(this.euler);
-          this.mat.compose(this.pos, this.quat, this.scl);
-
           const idx = pool.n++;
-          this.mat.toArray(pool.mesh.instanceMatrix.array as Float32Array, idx * 16);
-          const col = COLORS[Math.floor(h1(cid + 11.3) * COLORS.length)];
-          pool.tint.setXYZ(idx, col.r, col.g, col.b);
-          pool.state.setXY(idx, h1(cid + 17.7), 0);
+          const ma = pool.mesh.instanceMatrix.array as Float32Array;
+          const mOff = idx * 16;
+          ma[mOff] = m0;     ma[mOff + 1] = 0;   ma[mOff + 2] = m2;   ma[mOff + 3] = 0;
+          ma[mOff + 4] = m4; ma[mOff + 5] = m5;  ma[mOff + 6] = m6;   ma[mOff + 7] = 0;
+          ma[mOff + 8] = m8; ma[mOff + 9] = m9;  ma[mOff + 10] = m10; ma[mOff + 11] = 0;
+          ma[mOff + 12] = x; ma[mOff + 13] = y;  ma[mOff + 14] = z;   ma[mOff + 15] = 1;
+
+          const col = COLORS[(h1(cid + 11.3) * nColors) | 0];
+          const ta = pool.tint.array as Float32Array, tOff = idx * 3;
+          ta[tOff] = col.r; ta[tOff + 1] = col.g; ta[tOff + 2] = col.b;
+          const sa = pool.state.array as Float32Array, sOff = idx * 2;
+          sa[sOff] = h1(cid + 17.7); sa[sOff + 1] = 0;
         }
       }
     }
 
-    for (const p of this.pools) {
+    let any = false;
+    for (let i = 0; i < 3; i++) {
+      const p = this.pools[i];
       p.mesh.count = p.n;
       p.mesh.visible = p.n > 0;
       if (p.n > 0) {
-        for (const a of [p.mesh.instanceMatrix, p.tint, p.state]) {
-          a.clearUpdateRanges();
-          a.addUpdateRange(0, p.n * a.itemSize);
-          a.needsUpdate = true;
-        }
+        any = true;
+        p.mesh.instanceMatrix.clearUpdateRanges();
+        p.mesh.instanceMatrix.addUpdateRange(0, p.n * 16);
+        p.mesh.instanceMatrix.needsUpdate = true;
+        p.tint.clearUpdateRanges();
+        p.tint.addUpdateRange(0, p.n * 3);
+        p.tint.needsUpdate = true;
+        p.state.clearUpdateRanges();
+        p.state.addUpdateRange(0, p.n * 2);
+        p.state.needsUpdate = true;
       }
     }
+    this.wasActive = any;
+  }
+
+  dispose() {
+    for (const p of this.pools) {
+      this.group.remove(p.mesh);
+      const ci = this.en.casters.indexOf(p.mesh);
+      if (ci >= 0) this.en.casters.splice(ci, 1);
+      p.mesh.geometry.dispose();
+      p.mesh.dispose();
+    }
+    for (const g of this.baseGeos) g.dispose();
+    this.en.scene.remove(this.group);
   }
 }

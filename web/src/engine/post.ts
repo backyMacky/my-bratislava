@@ -73,15 +73,30 @@ export class Post {
 
   /** w,h: internal render size · ow,oh: canvas size */
   size(w: number, h: number, ow: number, oh: number) {
-    this.w = w; this.h = h; this.ow = ow; this.oh = oh; for (const x of [this.rt, this.refl, this.ao, this.ao2, this.ldr, this.ldr2, ...this.mips, ...this.ups]) x?.dispose(); this.ldr2 = null;
+    this.w = w; this.h = h; this.ow = ow; this.oh = oh;
+    this.rt?.depthTexture?.dispose();
+    for (const x of [this.rt, this.refl, this.ao, this.ao2, this.ldr, this.ldr2, ...this.mips, ...this.ups]) x?.dispose();
+    this.ldr2 = null;
     const mk = (a: number, b: number, extra: any = {}) => new THREE.WebGLRenderTarget(Math.max(1, a | 0), Math.max(1, b | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...extra });
     this.rt = mk(w, h, { depthBuffer: true, samples: this.samples }); this.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     this.refl = mk(w / 2, h / 2, { depthBuffer: true }); this.refl.texture.minFilter = this.refl.texture.magFilter = THREE.LinearFilter;
     this.ao = mk(w / 2, h / 2, { type: THREE.UnsignedByteType }); this.ao2 = mk(w / 2, h / 2, { type: THREE.UnsignedByteType }); this.ldr = mk(w, h, { type: THREE.UnsignedByteType });
     this.mips = []; this.ups = []; let a = w / 2, b = h / 2; for (let i = 0; i < 6 && a > 8 && b > 8; i++, a /= 2, b /= 2) { this.mips.push(mk(a, b)); this.ups.push(mk(a, b)); }
+    this.mAo.uniforms.px.value.set(1 / w, 1 / h);
+    this.mBlur.uniforms.px.value.set(2 / w, 2 / h);
+    this.mFinal.uniforms.px.value.set(1 / w, 1 / h);
   }
   /** Give the edge stage's target back once its mode has faded out. */
   dropEdges() { this.ldr2?.dispose(); this.ldr2 = null; }
+  /** Cleanly release all post-processing render targets, depth textures, shaders, and fullscreen quad geometry. */
+  dispose() {
+    this.rt?.depthTexture?.dispose();
+    for (const x of [this.rt, this.refl, this.ao, this.ao2, this.ldr, this.ldr2, ...this.mips, ...this.ups]) x?.dispose();
+    this.ldr2 = null; this.mips.length = 0; this.ups.length = 0;
+    this.quad.geometry.dispose();
+    for (const m of [this.mDown, this.mUp, this.mAo, this.mBlur, this.mGrade, this.mFinal, this.mEdge]) m?.dispose();
+    this.mEdge = null;
+  }
   /** Surface edges from depth alone: a pixel is on an edge where the slope to its left and right (or above and below) disagree. */
   private drawEdges(cam: THREE.PerspectiveCamera, look: EdgeLook, time: number, dist: number) {
     const fresh = !this.mEdge;
@@ -108,20 +123,40 @@ export class Post {
     return this.ldr2;
   }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }
+  /** Compute required mip downsample and upsample pass counts based on active bloom & DoF settings. */
+  passPlan(mipLen = this.mips.length): { down: number; up: number } {
+    if (mipLen <= 0) return { down: 0, up: 0 };
+    if (this.bloomOn) return { down: mipLen, up: Math.max(0, mipLen - 1) };
+    if (this.dof * this.dofMax > 0.001) return { down: Math.min(2, mipLen), up: 0 };
+    return { down: 0, up: 0 };
+  }
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, o: { night: number; soft: number; dist: number; time: number; expo: number; flash: number }) {
     const r = this.r; r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); const D = this.rt.depthTexture;
     if (this.aoOn) {
-      let u = this.mAo.uniforms; u.d.value = D; u.px.value.set(1 / this.w, 1 / this.h); u.ip.value.copy(cam.projectionMatrixInverse); u.rad.value = Math.min(90, 10 + o.dist * 0.0035); this.pass(this.mAo, this.ao);
-      u = this.mBlur.uniforms; u.t.value = this.ao.texture; u.d.value = D; u.px.value.set(2 / this.w, 2 / this.h); u.near.value = cam.near; u.far.value = cam.far; this.pass(this.mBlur, this.ao2);
+      let u = this.mAo.uniforms; u.d.value = D; u.ip.value.copy(cam.projectionMatrixInverse); u.rad.value = Math.min(90, 10 + o.dist * 0.0035); this.pass(this.mAo, this.ao);
+      u = this.mBlur.uniforms; u.t.value = this.ao.texture; u.d.value = D; u.near.value = cam.near; u.far.value = cam.far; this.pass(this.mBlur, this.ao2);
     }
+    const mipLen = this.mips.length, dofEff = this.dof * this.dofMax;
+    const downCount = this.bloomOn ? mipLen : dofEff > 0.001 ? Math.min(2, mipLen) : 0;
     let src: THREE.WebGLRenderTarget = this.rt;
-    this.mips.forEach((m, i) => { const u = this.mDown.uniforms; u.t.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.first.value = i === 0 ? 1 : 0; this.pass(this.mDown, m); src = m; });
-    let up = this.mips[this.mips.length - 1];
-    for (let i = this.mips.length - 2; i >= 0; i--) { const u = this.mUp.uniforms; u.t.value = up.texture; u.b.value = this.mips[i].texture; u.px.value.set(1 / up.width, 1 / up.height); this.pass(this.mUp, this.ups[i]); up = this.ups[i]; }
-    const u = this.mGrade.uniforms; u.t.value = this.rt.texture; u.d.value = D; u.a.value = this.ao2.texture; u.b.value = up.texture; u.m1.value = this.mips[0].texture; u.m2.value = (this.mips[1] ?? this.mips[0]).texture;
-    u.bloom.value = this.bloomOn ? 0.012 + 0.03 * o.night : 0; u.aoK.value = this.aoOn ? 1 - 0.4 * o.night : 0; u.night.value = o.night; u.soft.value = Math.max(o.night, o.soft); u.dof.value = this.dof * this.dofMax; u.time.value = o.time; u.expo.value = o.expo; u.near.value = cam.near; u.far.value = cam.far; u.foc.value = o.dist; u.flash.value = o.flash;
+    for (let i = 0; i < downCount; i++) {
+      const m = this.mips[i], u = this.mDown.uniforms;
+      u.t.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.first.value = i === 0 ? 1 : 0;
+      this.pass(this.mDown, m); src = m;
+    }
+    let up = this.mips[mipLen - 1] ?? this.rt;
+    if (this.bloomOn && mipLen > 1) {
+      for (let i = mipLen - 2; i >= 0; i--) {
+        const u = this.mUp.uniforms;
+        u.t.value = up.texture; u.b.value = this.mips[i].texture; u.px.value.set(1 / up.width, 1 / up.height);
+        this.pass(this.mUp, this.ups[i]); up = this.ups[i];
+      }
+    }
+    const m0 = this.mips[0] ?? this.rt, m1 = this.mips[1] ?? m0;
+    const u = this.mGrade.uniforms; u.t.value = this.rt.texture; u.d.value = D; u.a.value = this.ao2.texture; u.b.value = up.texture; u.m1.value = m0.texture; u.m2.value = m1.texture;
+    u.bloom.value = this.bloomOn ? 0.012 + 0.03 * o.night : 0; u.aoK.value = this.aoOn ? 1 - 0.4 * o.night : 0; u.night.value = o.night; u.soft.value = Math.max(o.night, o.soft); u.dof.value = dofEff; u.time.value = o.time; u.expo.value = o.expo; u.near.value = cam.near; u.far.value = cam.far; u.foc.value = o.dist; u.flash.value = o.flash;
     this.pass(this.mGrade, this.ldr);
     let out = this.ldr; if (this.edgeK > 0 && this.edges) { try { out = this.drawEdges(cam, this.edges, o.time, o.dist); } catch (e) { console.warn('edge stage off:', e); this.edges = null; this.edgeK = 0; this.edgeFailed = true; } }
-    const f = this.mFinal.uniforms; f.t.value = out.texture; f.px.value.set(1 / this.w, 1 / this.h); f.sharp.value = this.sharp; this.pass(this.mFinal, null);
+    const f = this.mFinal.uniforms; f.t.value = out.texture; if (f.sharp.value !== this.sharp) f.sharp.value = this.sharp; this.pass(this.mFinal, null);
   }
 }
