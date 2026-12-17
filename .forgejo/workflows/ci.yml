@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+
+concurrency:
+  group: my-bratislava-ci-${{ forgejo.event.pull_request.number || github.event.pull_request.number || forgejo.ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: env -u FORGEJO_TOKEN -u GITEA_TOKEN -u GH_TOKEN -u GITHUB_TOKEN bash -euo pipefail {0}
+
+jobs:
+  gate:
+    name: Sovereign hygiene & city build gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Verify PROJECT.yaml and secret hygiene
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          root = pathlib.Path(".")
+          assert (root / "PROJECT.yaml").is_file(), "Missing PROJECT.yaml"
+          assert (root / "CLAUDE.md").is_file(), "Missing CLAUDE.md"
+          assert (root / "AGENTS.md").is_file(), "Missing AGENTS.md"
+          ep = root / ".env.pass"
+          if ep.is_file():
+              for idx, raw in enumerate(ep.read_text(encoding="utf-8").splitlines(), 1):
+                  s = raw.strip()
+                  if not s or s.startswith("#"):
+                      continue
+                  k, v = s.split("=", 1)
+                  v = v.split(" #", 1)[0].strip().strip('"').strip("'")
+                  if not v.startswith("pass://"):
+                      sys.exit(f".env.pass line {idx} ({k}) must start with pass://")
+          print("Manifest & secret hygiene OK")
+          PY
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install, typecheck, test, and build
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build

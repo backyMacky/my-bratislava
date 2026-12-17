@@ -26,3 +26,7 @@ __pycache__/
 
 # demo videos
 demo/
+
+# local AST floorplans and dependency graphs
+floorplan/
+graphify-out/

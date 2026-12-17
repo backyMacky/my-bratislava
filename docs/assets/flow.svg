@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 256" role="img">
+  <title>Living Bratislava runtime flow: bake or fetch the 35 MB Slovakia 3D tile pack, poll keyless Bratislava feeds, correlate observations in SQLite and rules.ts, stream 1 Hz SSE deltas, and render the live Three.js WebGL 2 city twin</title>
+  <defs>
+    <style>
+      text{font-family:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+      .bg{fill:#f4f7fb}
+      .hl{font-family:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;fill:#0f766e}
+      .node rect{fill:#ffffff;stroke:#0f766e;stroke-opacity:.24;stroke-width:1}
+      .ttl{font-size:13px;font-weight:600;fill:#0a193c}
+      .sub{font-size:11px;fill:#0f766e;font-weight:400}
+      .edge{fill:none;stroke:#0f766e;stroke-width:1.45;opacity:.45}
+      .dot{fill:#0f766e}
+      .badge{fill:#0a193c}
+      .bt{font-size:11px;fill:#f4f7fb;font-weight:600;text-anchor:middle}
+      .cap{font-size:12px;fill:#0a193c;font-weight:600}
+      .cfg{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;font-size:10.5px;fill:#285e5a;letter-spacing:.03em}
+      .ico{fill:none;stroke:#0f766e;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+      .ctr{text-anchor:middle}
+    </style>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0a193c" flood-opacity=".08"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#0f766e"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="760" height="256" rx="16"/>
+  <g transform="translate(10 10)">
+    <text class="hl" x="4" y="22">From Slovakia open data to 60 fps Danube 3D city twin</text>
+
+    <path class="edge" d="M135 88 H161" marker-end="url(#ar)"/>
+    <path class="edge" d="M285 88 H311" marker-end="url(#ar)"/>
+    <path class="edge" d="M435 88 H461" marker-end="url(#ar)"/>
+    <path class="edge" d="M585 88 H611" marker-end="url(#ar)"/>
+
+    <circle class="dot" r="3.4" opacity="0">
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.14;0.16;0.24;0.26;1" dur="10s" repeatCount="indefinite"/>
+      <animateMotion dur="10s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.14;0.25;1" calcMode="linear" path="M135 88 H161"/>
+    </circle>
+    <circle class="dot" r="3.4" opacity="0">
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.34;0.36;0.44;0.46;1" dur="10s" repeatCount="indefinite"/>
+      <animateMotion dur="10s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.34;0.45;1" calcMode="linear" path="M285 88 H311"/>
+    </circle>
+    <circle class="dot" r="3.4" opacity="0">
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.54;0.56;0.64;0.66;1" dur="10s" repeatCount="indefinite"/>
+      <animateMotion dur="10s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.54;0.65;1" calcMode="linear" path="M435 88 H461"/>
+    </circle>
+    <circle class="dot" r="3.4" opacity="0">
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.74;0.76;0.84;0.86;1" dur="10s" repeatCount="indefinite"/>
+      <animateMotion dur="10s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.74;0.85;1" calcMode="linear" path="M585 88 H611"/>
+    </circle>
+
+    <g class="node" filter="url(#sh)">
+      <animate attributeName="opacity" values="1;1;.62;.62" keyTimes="0;0.19;0.21;1" dur="10s" repeatCount="indefinite"/>
+      <rect x="15" y="48" width="120" height="78" rx="10"/>
+      <g class="ico" transform="translate(65 56) scale(.8333)"><path d="M4 7l8-4 8 4v10l-8 4-8-4z M12 11v10 M4 7l8 4 8-4"/></g>
+      <text class="ttl ctr" x="75" y="88">Bake Tiles</text>
+      <text class="sub ctr" x="75" y="104">35 MB binary pack</text>
+    </g>
+
+    <g class="node" filter="url(#sh)">
+      <animate attributeName="opacity" values=".62;.62;1;1;.62;.62" keyTimes="0;0.19;0.21;0.39;0.41;1" dur="10s" repeatCount="indefinite"/>
+      <rect x="165" y="48" width="120" height="78" rx="10"/>
+      <g class="ico" transform="translate(215 56) scale(.8333)"><path d="M3 12h18 M6 8a9 9 0 0 1 12 0 M9 16a5 5 0 0 1 6 0"/></g>
+      <text class="ttl ctr" x="225" y="88">Poll Feeds</text>
+      <text class="sub ctr" x="225" y="104">ADS-B &#183; AIS &#183; SHMU</text>
+    </g>
+
+    <g class="node" filter="url(#sh)">
+      <animate attributeName="opacity" values=".62;.62;1;1;.62;.62" keyTimes="0;0.39;0.41;0.59;0.61;1" dur="10s" repeatCount="indefinite"/>
+      <rect x="315" y="48" width="120" height="78" rx="10"/>
+      <g class="ico" transform="translate(365 56) scale(.8333)"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></g>
+      <text class="ttl ctr" x="375" y="88">Observe</text>
+      <text class="sub ctr" x="375" y="104">SQLite &#183; rules.ts</text>
+    </g>
+
+    <g class="node" filter="url(#sh)">
+      <animate attributeName="opacity" values=".62;.62;1;1;.62;.62" keyTimes="0;0.59;0.61;0.79;0.81;1" dur="10s" repeatCount="indefinite"/>
+      <rect x="465" y="48" width="120" height="78" rx="10"/>
+      <g class="ico" transform="translate(515 56) scale(.8333)"><path d="M3 12h4l3-7 4 14 3-7h4"/></g>
+      <text class="ttl ctr" x="525" y="88">Stream SSE</text>
+      <text class="sub ctr" x="525" y="104">1 Hz delta frames</text>
+    </g>
+
+    <g class="node" filter="url(#sh)">
+      <animate attributeName="opacity" values=".62;.62;1;1" keyTimes="0;0.79;0.81;1" dur="10s" repeatCount="indefinite"/>
+      <rect x="615" y="48" width="120" height="78" rx="10"/>
+      <g class="ico" transform="translate(665 56) scale(.8333)"><path d="M12 3v3 M12 18v3 M3 12h3 M18 12h3 M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z"/></g>
+      <text class="ttl ctr" x="675" y="88">Render 3D</text>
+      <text class="sub ctr" x="675" y="104">WebGL 2 &#183; Tour</text>
+    </g>
+
+    <g>
+      <animate attributeName="opacity" values="1;1;.42;.42" keyTimes="0;0.19;0.21;1" dur="10s" repeatCount="indefinite"/>
+      <circle class="badge" cx="27" cy="180" r="11"/>
+      <text class="bt" x="27" y="184">1</text>
+      <text class="cap" x="45" y="184">Bake</text>
+      <text class="cfg" x="15" y="206">get-city.sh or bake</text>
+    </g>
+    <g>
+      <animate attributeName="opacity" values=".42;.42;1;1;.42;.42" keyTimes="0;0.19;0.21;0.39;0.41;1" dur="10s" repeatCount="indefinite"/>
+      <circle class="badge" cx="177" cy="180" r="11"/>
+      <text class="bt" x="177" y="184">2</text>
+      <text class="cap" x="195" y="184">Poll</text>
+      <text class="cfg" x="165" y="206">keyless city feeds</text>
+    </g>
+    <g>
+      <animate attributeName="opacity" values=".42;.42;1;1;.42;.42" keyTimes="0;0.39;0.41;0.59;0.61;1" dur="10s" repeatCount="indefinite"/>
+      <circle class="badge" cx="327" cy="180" r="11"/>
+      <text class="bt" x="327" y="184">3</text>
+      <text class="cap" x="345" y="184">Observe</text>
+      <text class="cfg" x="315" y="206">flood, sky &amp; docks</text>
+    </g>
+    <g>
+      <animate attributeName="opacity" values=".42;.42;1;1;.42;.42" keyTimes="0;0.59;0.61;0.79;0.81;1" dur="10s" repeatCount="indefinite"/>
+      <circle class="badge" cx="477" cy="180" r="11"/>
+      <text class="bt" x="477" y="184">4</text>
+      <text class="cap" x="495" y="184">Stream</text>
+      <text class="cfg" x="465" y="206">reconnectable SSE</text>
+    </g>
+    <g>
+      <animate attributeName="opacity" values=".42;.42;1;1" keyTimes="0;0.79;0.81;1" dur="10s" repeatCount="indefinite"/>
+      <circle class="badge" cx="627" cy="180" r="11"/>
+      <text class="bt" x="627" y="184">5</text>
+      <text class="cap" x="645" y="184">Render</text>
+      <text class="cfg" x="615" y="206">Danube water &amp; sky</text>
+    </g>
+  </g>
+</svg>

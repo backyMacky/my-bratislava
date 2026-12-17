@@ -1,0 +1,36 @@
+id: my-bratislava
+name: "Living Bratislava — 3D Open-Data City Miniature"
+summary: "Interactive live 3D miniature of Bratislava on the Danube powered by city open data (DPB, SHMU, Slovnaft BAjk, WhiteBikes, nextbike)."
+domain: lab
+tier: 1
+status: candidate
+visibility: private
+owner: zoe
+hosts: ["zoe"]
+forgejo:
+  slug: "uvaperformance/my-bratislava"
+  target_slug: "sites/my-bratislava"
+  default_branch: "main"
+  topics: ["tier-1", "candidate", "sites", "3d"]
+  branch_protection: false
+  shippable_releases: false
+entrypoints:
+  runbook: "README.md"
+  agent_rules: "CLAUDE.md"
+  deploy: "cities/bratislava/DEPLOY.md"
+intelligence:
+  hub_registered: true
+  graphify: true
+  graphiti: false
+functionalities:
+  - id: bratislava-3d-map
+    status: live
+    summary: "Browser-rendered live 3D miniature of Bratislava driven by 19 municipal and regional open data feeds with 50 verified data & performance improvement loops."
+    verify: "npm run typecheck && npm test && npm run build"
+    updated: "2026-12-17"
+secrets:
+  proton_vault: "none"
+  proton_folder: ""
+security:
+  tier: sandbox
+  last_audit: "2026-12-17"
