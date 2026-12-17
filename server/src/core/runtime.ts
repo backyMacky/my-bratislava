@@ -11,6 +11,19 @@ import type { Store } from './store.ts';
  */
 const own = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
+const MAX_RUNNER_KV_ENTRIES = 64;
+const MAX_RUNNER_KV_BYTES = 1_000_000;
+const MAX_SINGLE_KV_BYTES = 256_000;
+
+interface KvMemEntry {
+  miss: boolean;
+  primitive: boolean;
+  val: unknown;
+  raw: string;
+  bytes: number;
+  exp: number | null;
+}
+
 /**
  * First-poll delays for a cold start, one per adapter in `list` order. Every adapter fetches the moment the server boots, and on
  * one shared vCPU that burst aborts outbound requests. Streams connect within 4 s (each is one long request), polling adapters
@@ -18,10 +31,22 @@ const own = <T>(v: T): T => JSON.parse(JSON.stringify(v));
  * With spreadMs 0 everything starts at once.
  */
 export function startupSchedule(list: Pick<Adapter, 'stream' | 'heavy'>[], spreadMs: number): number[] {
-  const out = new Array<number>(list.length).fill(0), polls: number[] = []; let k = 0;
-  list.forEach((a, i) => { if (a.stream) out[i] = Math.min(k++ * 250, 4000); else polls.push(i); });
+  const len = list.length;
+  const out = new Array<number>(len).fill(0);
+  if (spreadMs <= 0) return out;
+  const polls: number[] = [];
+  let k = 0;
+  for (let i = 0; i < len; i++) {
+    if (list[i].stream) out[i] = Math.min(k++ * 250, 4000);
+    else polls.push(i);
+  }
   const last = Math.max(1, polls.length - 1);
-  polls.forEach((i, n) => { const slot = (n / last) * spreadMs; out[i] = Math.round(list[i].heavy ? Math.max(slot, spreadMs * 0.6) : slot); });
+  const heavyFloor = spreadMs * 0.6;
+  for (let n = 0; n < polls.length; n++) {
+    const idx = polls[n];
+    const slot = (n / last) * spreadMs;
+    out[idx] = Math.round(list[idx].heavy ? Math.max(slot, heavyFloor) : slot);
+  }
   return out;
 }
 
@@ -30,27 +55,119 @@ export class Runner {
   private abort = new AbortController();
   private timer?: NodeJS.Timeout;
   private http: Http;
+  private kvMem = new Map<string, KvMemEntry>();
+  private kvBytes = 0;
   health: SourceHealth;
   ctx: AdapterContext;
   /** last good output of slow sources, so a restart neither blanks the city nor re-polls everyone */
   private keep: { at: number; newest?: number; ent: Record<string, any[]>; ev: Record<string, any[]>; env: Record<string, any> } = { at: 0, ent: {}, ev: {}, env: {} };
+  private keepDirty = false;
+  private lastKeepPersistAt = 0;
   private get slow() { return !!this.adapter.poll && this.adapter.intervalMs >= 5 * 60e3; }
+
+  private putKvMem(key: string, entry: KvMemEntry) {
+    const prev = this.kvMem.get(key);
+    if (prev) {
+      this.kvBytes -= prev.bytes;
+      this.kvMem.delete(key);
+    }
+    if (entry.bytes > MAX_SINGLE_KV_BYTES) return;
+    this.kvMem.set(key, entry);
+    this.kvBytes += entry.bytes;
+    while (this.kvMem.size > MAX_RUNNER_KV_ENTRIES || this.kvBytes > MAX_RUNNER_KV_BYTES) {
+      const oldest = this.kvMem.keys().next().value;
+      if (oldest === undefined) break;
+      this.kvBytes -= this.kvMem.get(oldest)!.bytes;
+      this.kvMem.delete(oldest);
+    }
+  }
+
+  private readKvCached(prefixKey: string, shortKey: string): any {
+    if (!this.db) return undefined;
+    const hit = this.kvMem.get(shortKey);
+    if (hit !== undefined) {
+      if (hit.exp !== null && hit.exp < Date.now()) {
+        this.kvBytes -= hit.bytes;
+        this.kvMem.delete(shortKey);
+      } else {
+        if (this.kvMem.size > 1) {
+          this.kvMem.delete(shortKey);
+          this.kvMem.set(shortKey, hit);
+        }
+        if (hit.miss) return undefined;
+        return hit.primitive ? hit.val : JSON.parse(hit.raw);
+      }
+    }
+    const entry = this.db.kvGetEntry(prefixKey);
+    if (entry === undefined) {
+      this.putKvMem(shortKey, { miss: true, primitive: true, val: undefined, raw: '', bytes: shortKey.length + 16, exp: null });
+      return undefined;
+    }
+    const { v: val, exp } = entry;
+    const primitive = val === null || (typeof val !== 'object' && typeof val !== 'function');
+    const raw = primitive ? '' : JSON.stringify(val);
+    const bytes = shortKey.length + (primitive ? 32 : raw.length);
+    this.putKvMem(shortKey, { miss: false, primitive, val: primitive ? val : null, raw, bytes, exp });
+    return val;
+  }
+
+  private writeKvCached(prefixKey: string, shortKey: string, v: unknown, ttl?: number) {
+    if (!this.db) return;
+    this.db.kvSet(prefixKey, v, ttl);
+    const norm = v ?? null;
+    const primitive = norm === null || (typeof norm !== 'object' && typeof norm !== 'function');
+    const raw = primitive ? '' : JSON.stringify(norm);
+    const bytes = shortKey.length + (primitive ? 32 : raw.length);
+    const exp = ttl ? Date.now() + ttl : null;
+    this.putKvMem(shortKey, { miss: false, primitive, val: primitive ? norm : null, raw, bytes, exp });
+  }
 
   constructor(public adapter: Adapter, private store: Store, private db: Db | null, private env = process.env) {
     const a = adapter, id = a.id;
     this.http = new Http(this.abort.signal);
     this.health = { id, state: 'starting', failures: 0, entities: 0, events: 0, intervalMs: a.intervalMs };
     const allowed = new Set([...(a.requires ?? []), ...(a.optional ?? [])]);
-    const note = (t?: number) => { if (t && t <= Date.now() + 60e3 && t > (this.health.newestObservation ?? 0)) this.health.newestObservation = t; };
+    const noteBatch = (list: { t?: number }[]) => {
+      const cap = Date.now() + 60e3;
+      let newest = this.health.newestObservation ?? 0;
+      for (let i = 0; i < list.length; i++) {
+        const t = list[i].t;
+        if (t && t <= cap && t > newest) newest = t;
+      }
+      if (newest > (this.health.newestObservation ?? 0)) this.health.newestObservation = newest;
+    };
+    const noteOne = (t?: number) => {
+      if (t && t <= Date.now() + 60e3 && t > (this.health.newestObservation ?? 0)) this.health.newestObservation = t;
+    };
     this.ctx = {
       json: (u, o) => this.http.json(u, o), text: (u, o) => this.http.text(u, o), buffer: (u, o) => this.http.buffer(u, o),
-      setEntities: (l, s = '') => { l.forEach((e) => note(e.t)); if (this.slow) this.keep.ent[s] = l = own(l); store.setEntities(id, s, l); },
-      upsertEntities: (l) => { for (const e of l) { note(e.t); store.putEntity(e); } },
-      setEvents: (l, s = '') => { l.forEach((e) => note(e.t)); if (this.slow) this.keep.ev[s] = l = own(l); store.setEvents(id, s, l); },
-      upsertEvents: (l) => { for (const e of l) { note(e.t); store.putEvent(e); } },
-      env: (key, value, t = Date.now(), basis = 'observed') => { note(t); let r = { key, value, t, source: id, basis }; if (this.slow) this.keep.env[key] = r = own(r); store.setEnv(r); },
+      setEntities: (l, s = '') => {
+        noteBatch(l);
+        if (this.slow) { this.keep.ent[s] = l = own(l); this.keepDirty = true; }
+        store.setEntities(id, s, l);
+      },
+      upsertEntities: (l) => {
+        noteBatch(l);
+        for (let i = 0; i < l.length; i++) store.putEntity(l[i]);
+      },
+      setEvents: (l, s = '') => {
+        noteBatch(l);
+        if (this.slow) { this.keep.ev[s] = l = own(l); this.keepDirty = true; }
+        store.setEvents(id, s, l);
+      },
+      upsertEvents: (l) => {
+        noteBatch(l);
+        for (let i = 0; i < l.length; i++) store.putEvent(l[i]);
+      },
+      env: (key, value, t = Date.now(), basis = 'observed') => {
+        noteOne(t);
+        let r = { key, value, t, source: id, basis };
+        if (this.slow) { this.keep.env[key] = r = own(r); this.keepDirty = true; }
+        store.setEnv(r);
+      },
       getEnv: (k) => store.envs.get(k),
-      cacheGet: (k) => db?.kvGet(id + ':' + k), cacheSet: (k, v, ttl) => db?.kvSet(id + ':' + k, v, ttl),
+      cacheGet: (k) => this.readKvCached(id + ':' + k, k),
+      cacheSet: (k, v, ttl) => this.writeKvCached(id + ':' + k, k, v, ttl),
       secret: (n) => (allowed.has(n) ? env[n] || undefined : undefined),
       alive: () => this.ok(),
       log: (m) => console.log(`[${id}] ${m}`),
@@ -68,7 +185,7 @@ export class Runner {
   private restore(): number {
     if (!this.slow || !this.db) return 0;
     try {
-      const k = this.db.kvGet('state:' + this.adapter.id); if (!k?.at) return 0; const now = Date.now(), live = (x: any) => !x.expires || x.expires > now; this.keep = k;
+      const k = this.db.kvGet('state:' + this.adapter.id); if (!k?.at) return 0; const now = Date.now(), live = (x: any) => !x.expires || x.expires > now; this.keep = k; this.lastKeepPersistAt = k.at;
       for (const [s, l] of Object.entries<any[]>(k.ent)) this.store.setEntities(this.adapter.id, s, l.filter(live)); for (const [s, l] of Object.entries<any[]>(k.ev)) this.store.setEvents(this.adapter.id, s, l.filter(live)); for (const r of Object.values<any>(k.env)) this.store.setEnv(r);
       Object.assign(this.health, this.store.countBy(this.adapter.id), { lastSuccess: k.at, newestObservation: k.newest, state: now - k.at < this.staleAfter ? 'ok' : 'stale' }); return Math.max(0, k.at + this.adapter.intervalMs - now);
     } catch { return 0; }
@@ -85,7 +202,21 @@ export class Runner {
     let wait = a.intervalMs * (0.95 + Math.random() * 0.1), good = true;
     try {
       if (a.poll) await a.poll(this.ctx); else if (a.stream) { await a.stream(this.ctx); wait = 1000; }
-      this.ok(); if (this.slow) { this.keep.at = Date.now(); this.keep.newest = h.newestObservation; try { this.db?.kvSet('state:' + a.id, this.keep, Math.max(3 * a.intervalMs, 864e5)); } catch { /* optional */ } }
+      this.ok();
+      if (this.slow) {
+        const now = Date.now();
+        const ttl = Math.max(3 * a.intervalMs, 864e5);
+        // Skip heavy JSON write on no-op polls, but refresh persisted `at` & row TTL before half of `staleAfter` or `ttl / 3`.
+        const refreshEvery = Math.min(this.staleAfter * 0.5, ttl / 3);
+        const dueHeartbeat = this.keep.at > 0 && now - this.lastKeepPersistAt >= refreshEvery;
+        this.keep.at = now;
+        this.keep.newest = h.newestObservation;
+        if (this.keepDirty || dueHeartbeat) {
+          this.keepDirty = false;
+          this.lastKeepPersistAt = now;
+          try { this.db?.kvSet('state:' + a.id, this.keep, ttl); } catch { /* optional */ }
+        }
+      }
     } catch (e: any) {
       good = false; h.failures++;
       h.error = String(e?.message ?? e).slice(0, 220);
