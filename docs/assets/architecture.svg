@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 436" role="img">
+  <title>Living Bratislava architecture: Slovakia OSM, Overture, Terrarium DEM, and DPB GTFS feed the offline Python tile baker (35 MB binary tiles), while keyless live Bratislava feeds (ADS-B, AIS, BAjk, SHMU Danube gauges, Open-Meteo, RSS) flow into the Node server, SQLite store, and city rules, streaming 1 Hz SSE deltas to the Three.js WebGL 2 3D twin</title>
+  <defs>
+    <style>
+      text{font-family:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+      .bg{fill:#f4f7fb}
+      .zone{fill:#e6f2f1;stroke:#0f766e;stroke-width:1;stroke-dasharray:5 5;stroke-opacity:.52}
+      .hl{font-family:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;fill:#0f766e}
+      .node rect{fill:#ffffff;stroke:#0f766e;stroke-opacity:.24;stroke-width:1}
+      .ttl{font-size:13px;font-weight:600;fill:#0a193c}
+      .sub{font-size:11px;fill:#0f766e;font-weight:400}
+      .edge{fill:none;stroke:#0f766e;stroke-width:1.45;opacity:.46}
+      .dot{fill:#0f766e}
+      .cfg{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;font-size:10.5px;fill:#285e5a;letter-spacing:.03em}
+      .ico{fill:none;stroke:#0f766e;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+      .ctr{text-anchor:middle}
+      .rule{stroke:#0f766e;stroke-opacity:.22;stroke-width:1}
+    </style>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0a193c" flood-opacity=".08"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#0f766e"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="880" height="436" rx="16"/>
+  <g transform="translate(10 10)">
+    <rect class="zone" x="0" y="0" width="252" height="342" rx="14"/>
+    <text class="hl" x="14" y="22">Open city data (zero keys)</text>
+    <text class="cfg" x="14" y="38">baked geodata &#183; live Slovak APIs</text>
+
+    <rect class="zone" x="280" y="0" width="300" height="342" rx="14"/>
+    <text class="hl" x="294" y="22">Bake &amp; Node server (:8787)</text>
+    <text class="cfg" x="294" y="38">cities/bratislava &#183; better-sqlite3</text>
+
+    <rect class="zone" x="608" y="0" width="252" height="342" rx="14"/>
+    <text class="hl" x="622" y="22">Three.js WebGL 2 client</text>
+    <text class="cfg" x="622" y="38">custom shaders &#183; 1 Hz SSE twin</text>
+
+    <path class="edge" d="M238 84 C260 84 270 84 292 84" marker-end="url(#ar)"/>
+    <path class="edge" d="M238 156 C260 156 270 156 292 156" marker-end="url(#ar)"/>
+    <path class="edge" d="M238 228 C260 228 270 156 292 156" marker-end="url(#ar)"/>
+    <path class="edge" d="M238 300 C260 300 270 228 292 228" marker-end="url(#ar)"/>
+
+    <path class="edge" d="M566 84 C588 84 598 84 620 84" marker-end="url(#ar)"/>
+    <path class="edge" d="M566 156 C588 156 598 156 620 156" marker-end="url(#ar)"/>
+    <path class="edge" d="M566 228 C588 228 598 228 620 228" marker-end="url(#ar)"/>
+    <path class="edge" d="M566 300 C588 300 598 300 620 300" marker-end="url(#ar)"/>
+
+    <circle class="dot" r="3.3" visibility="hidden">
+      <set attributeName="visibility" to="visible" begin="0.0s"/>
+      <animateMotion dur="3.4s" begin="0.0s" repeatCount="indefinite" path="M238 84 C260 84 270 84 292 84"/>
+    </circle>
+    <circle class="dot" r="3.3" visibility="hidden">
+      <set attributeName="visibility" to="visible" begin="0.45s"/>
+      <animateMotion dur="3.4s" begin="0.45s" repeatCount="indefinite" path="M238 156 C260 156 270 156 292 156"/>
+    </circle>
+    <circle class="dot" r="3.3" visibility="hidden">
+      <set attributeName="visibility" to="visible" begin="0.9s"/>
+      <animateMotion dur="3.4s" begin="0.9s" repeatCount="indefinite" path="M238 228 C260 228 270 156 292 156"/>
+    </circle>
+    <circle class="dot" r="3.3" visibility="hidden">
+      <set attributeName="visibility" to="visible" begin="1.35s"/>
+      <animateMotion dur="3.4s" begin="1.35s" repeatCount="indefinite" path="M238 300 C260 300 270 228 292 228"/>
+    </circle>
+    <circle class="dot" r="3.3" visibility="hidden">
+      <set attributeName="visibility" to="visible" begin="0.25s"/>
+      <animateMotion dur="3.4s" begin="0.25s" repeatCount="indefinite" path="M566 84 C588 84 598 84 620 84"/>
+    </circle>
+    <circle class="dot" r="3.3" visibility="hidden">
+      <set attributeName="visibility" to="visible" begin="0.7s"/>
+      <animateMotion dur="3.4s" begin="0.7s" repeatCount="indefinite" path="M566 156 C588 156 598 156 620 156"/>
+    </circle>
+    <circle class="dot" r="3.3" visibility="hidden">
+      <set attributeName="visibility" to="visible" begin="1.15s"/>
+      <animateMotion dur="3.4s" begin="1.15s" repeatCount="indefinite" path="M566 228 C588 228 598 228 620 228"/>
+    </circle>
+    <circle class="dot" r="3.3" visibility="hidden">
+      <set attributeName="visibility" to="visible" begin="1.6s"/>
+      <animateMotion dur="3.4s" begin="1.6s" repeatCount="indefinite" path="M566 300 C588 300 598 300 620 300"/>
+    </circle>
+
+    <g class="node" filter="url(#sh)">
+      <rect x="14" y="54" width="224" height="58" rx="10"/>
+      <g class="ico" transform="translate(116 59) scale(.8333)"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5 M3 17l9 5 9-5"/></g>
+      <text class="ttl ctr" x="126" y="88">OSM, Overture &amp; Terrarium</text>
+      <text class="sub ctr" x="126" y="103">Slovakia meshes &#183; DEM &#183; DPB GTFS</text>
+    </g>
+    <g class="node" filter="url(#sh)">
+      <rect x="14" y="126" width="224" height="58" rx="10"/>
+      <g class="ico" transform="translate(116 131) scale(.8333)"><path d="M3 15l9-9 9 9 M12 6v14 M7 19h10"/></g>
+      <text class="ttl ctr" x="126" y="160">Air, Danube AIS &amp; BAjk</text>
+      <text class="sub ctr" x="126" y="175">LZIB/BTS ADS-B &#183; vessels &#183; 98 docks</text>
+    </g>
+    <g class="node" filter="url(#sh)">
+      <rect x="14" y="198" width="224" height="58" rx="10"/>
+      <g class="ico" transform="translate(116 203) scale(.8333)"><path d="M4 16c2.5-2 5.5-2 8 0s5.5 2 8 0 M4 11c2.5-2 5.5-2 8 0s5.5 2 8 0"/></g>
+      <text class="ttl ctr" x="126" y="232">SHMU Gauges &amp; Weather</text>
+      <text class="sub ctr" x="126" y="247">5140/5127/5150-sk &#183; CAP 1.2 &#183; AQI</text>
+    </g>
+    <g class="node" filter="url(#sh)">
+      <rect x="14" y="270" width="224" height="58" rx="10"/>
+      <g class="ico" transform="translate(116 275) scale(.8333)"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 8v4l3 2"/></g>
+      <text class="ttl ctr" x="126" y="304">Wildlife, RSS &amp; Optional Keys</text>
+      <text class="sub ctr" x="126" y="319">iNaturalist &#183; news &#183; TomTom / HERE</text>
+    </g>
+
+    <g class="node" filter="url(#sh)">
+      <rect x="294" y="54" width="272" height="58" rx="10"/>
+      <g class="ico" transform="translate(420 59) scale(.8333)"><path d="M4 7l8-4 8 4v10l-8 4-8-4z M12 11v10 M4 7l8 4 8-4"/></g>
+      <text class="ttl ctr" x="430" y="88">Offline Tile Baker (35 MB)</text>
+      <text class="sub ctr" x="430" y="103">12-byte vertices &#183; delta+zigzag gzip</text>
+    </g>
+    <g class="node" filter="url(#sh)">
+      <rect x="294" y="126" width="272" height="58" rx="10"/>
+      <g class="ico" transform="translate(420 131) scale(.8333)"><path d="M4 6h16v5H4z M4 14h16v5H4z M7 8.5h.01 M7 16.5h.01"/></g>
+      <text class="ttl ctr" x="430" y="160">Bratislava Feed Adapters</text>
+      <text class="sub ctr" x="430" y="175">cities/bratislava/adapters &#183; registry</text>
+    </g>
+    <g class="node" filter="url(#sh)">
+      <rect x="294" y="198" width="272" height="58" rx="10"/>
+      <g class="ico" transform="translate(420 203) scale(.8333)"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></g>
+      <text class="ttl ctr" x="430" y="232">In-Memory Store + SQLite</text>
+      <text class="sub ctr" x="430" y="247">frames &#183; events &#183; env &#183; feed health</text>
+    </g>
+    <g class="node" filter="url(#sh)">
+      <rect x="294" y="270" width="272" height="58" rx="10"/>
+      <g class="ico" transform="translate(420 275) scale(.8333)"><path d="M3 12h4l3-7 4 14 3-7h4"/></g>
+      <text class="ttl ctr" x="430" y="304">Observation Rules &amp; SSE</text>
+      <text class="sub ctr" x="430" y="319">rules.ts insights &#183; 1 Hz delta stream</text>
+    </g>
+
+    <g class="node" filter="url(#sh)">
+      <rect x="622" y="54" width="224" height="58" rx="10"/>
+      <g class="ico" transform="translate(724 59) scale(.8333)"><path d="M3 18h18 M6 18V9l6-4 6 4v9 M10 18v-5h4v5"/></g>
+      <text class="ttl ctr" x="734" y="88">Distance-LOD Tile Engine</text>
+      <text class="sub ctr" x="734" y="103">1 km near &#183; 4 km skyline &#183; worker</text>
+    </g>
+    <g class="node" filter="url(#sh)">
+      <rect x="622" y="126" width="224" height="58" rx="10"/>
+      <g class="ico" transform="translate(724 131) scale(.8333)"><path d="M12 3v3 M12 18v3 M4.2 6.2l2.1 2.1 M17.7 15.7l2.1 2.1 M3 12h3 M18 12h3 M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z"/></g>
+      <text class="ttl ctr" x="734" y="160">Sky, Water &amp; AgX Shaders</text>
+      <text class="sub ctr" x="734" y="175">Danube mirror &#183; ephemeris &#183; bloom</text>
+    </g>
+    <g class="node" filter="url(#sh)">
+      <rect x="622" y="198" width="224" height="58" rx="10"/>
+      <g class="ico" transform="translate(724 203) scale(.8333)"><path d="M5 12h14 M13 6l6 6-6 6"/></g>
+      <text class="ttl ctr" x="734" y="232">Live Fleet &amp; Guided Tour</text>
+      <text class="sub ctr" x="734" y="247">DPB transit &#183; Castle, UFO &amp; Eurovea</text>
+    </g>
+    <g class="node" filter="url(#sh)">
+      <rect x="622" y="270" width="224" height="58" rx="10"/>
+      <g class="ico" transform="translate(724 275) scale(.8333)"><path d="M3 5h18v14H3z M3 9h18 M8 14h8"/></g>
+      <text class="ttl ctr" x="734" y="304">Zero-Framework DOM HUD</text>
+      <text class="sub ctr" x="734" y="319">32 venues &#183; safe textContent cards</text>
+    </g>
+
+    <rect class="zone" x="0" y="354" width="860" height="62" rx="12"/>
+    <text class="hl" x="16" y="376">Multi-city plug-in engine</text>
+    <text class="cfg" x="16" y="395">CITY=bratislava default &#183; dc &amp; boston included &#183; Vite :5173</text>
+    <path class="rule" d="M446 364 V406"/>
+    <text class="hl" x="462" y="376">Hardened container deploy</text>
+    <text class="cfg" x="462" y="395">read-only rootfs &#183; 127.0.0.1:8787 &#183; Tunnel / Caddy / Fly.io</text>
+  </g>
+</svg>
