@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
+import { CITY } from '../shared/city.ts';
 import { HttpError, type AdapterContext } from '../server/src/core/adapter.ts';
 import { parseSensorCommunity, parseSensorTs, MAX_SENSOR_LOCATIONS } from '../server/src/adapters/env/sensors.ts';
 import { readings } from '../server/src/adapters/env/_readings.ts';
@@ -615,10 +616,13 @@ describe('L26 & L27: Open-Meteo validation, European timezone/AQI & unchanged-ob
         snowfall_sum: [0, 0],
       },
     };
+    const expectUsClimate = isUsClimateAirport(CITY.airport?.icao, Boolean(CITY.areas));
+    const expectAirNow = Boolean(CITY.areas?.airnow);
     const baseCtx = mockCtx();
     const ctx = mockCtx({
       json: async (url) => {
         requestedUrls.push(url);
+        if (url.includes('rcc-acis.org')) return { data: [] };
         if (url.includes('air-quality-api.open-meteo.com')) {
           return {
             current: {
@@ -633,6 +637,7 @@ describe('L26 & L27: Open-Meteo validation, European timezone/AQI & unchanged-ob
       },
       text: async (url) => {
         requestedUrls.push(url);
+        if (expectAirNow && url.includes('airnowtech.org')) return '';
         throw new Error('unexpected US AirNow S3 text fetch: ' + url);
       },
       env: (k, v, t, b) => { envCalls++; baseCtx.env(k, v, t, b); },
@@ -653,10 +658,12 @@ describe('L26 & L27: Open-Meteo validation, European timezone/AQI & unchanged-ob
     await airAdapter.poll!(ctx);
     await airAdapter.poll!(ctx); // unchanged -> short-circuited
 
-    expect(requestedUrls.some((u) => u.includes('rcc-acis.org'))).toBe(false);
-    expect(requestedUrls.some((u) => u.includes('airnowtech.org'))).toBe(false);
+    expect(isUsClimateAirport('LZIB', false)).toBe(false);
+    expect(isUsClimateAirport('KDCA', true)).toBe(true);
+    expect(requestedUrls.some((u) => u.includes('rcc-acis.org'))).toBe(expectUsClimate);
+    expect(requestedUrls.some((u) => u.includes('airnowtech.org'))).toBe(expectAirNow);
     const airUrl = requestedUrls.find((u) => u.includes('air-quality-api.open-meteo.com'))!;
-    expect(airUrl).not.toContain('America%2FNew_York');
+    expect(airUrl).toContain('timezone=' + encodeURIComponent(CITY.tz));
     expect(airUrl).toContain('european_aqi');
     expect(envCalls).toBe(4); // 2 forecast + 1 air + 1 uv (duplicate polls short-circuited)
 

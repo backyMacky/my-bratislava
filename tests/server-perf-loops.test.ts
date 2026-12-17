@@ -1007,14 +1007,27 @@ describe('L39: adapter.ts & runtime.ts — DST-exact timezone cache, slice CSV &
   }
 
   it('matches exact DST transition-minute offsets, RFC-4180 CSV edge cases, XML CDATA, and Runner read-through KV isolation', async () => {
-    // 1. Europe/Bratislava spring-forward (2026-03-29 01:00 UTC) & fall-back (2026-10-25 01:00 UTC) minute-by-minute check
-    for (const baseUtc of [Date.UTC(2026, 2, 29, 0, 30), Date.UTC(2026, 9, 25, 0, 30), Date.UTC(2026, 6, 15, 12, 0)]) {
+    // 1. EU & US spring-forward and fall-back DST transition minute-by-minute check across active CITY.tz
+    for (const baseUtc of [
+      Date.UTC(2026, 2, 8, 6, 30),
+      Date.UTC(2026, 2, 29, 0, 30),
+      Date.UTC(2026, 9, 25, 0, 30),
+      Date.UTC(2026, 10, 1, 5, 30),
+      Date.UTC(2026, 6, 15, 12, 0),
+    ]) {
       for (let m = 0; m < 90; m += 5) {
         const t = baseUtc + m * 60_000 + 17_000;
         expect(localOffsetMs(t)).toBe(baselineLocalOffsetMs(t));
       }
     }
-    expect(localDate(Date.UTC(2026, 6, 15, 23, 30))).toBe('2026-07-16'); // CEST is UTC+2
+    const sampleUtc = Date.UTC(2026, 6, 15, 23, 30);
+    const expectedDate = new Intl.DateTimeFormat('en-CA', {
+      timeZone: CITY.tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date(sampleUtc));
+    expect(localDate(sampleUtc)).toBe(expectedDate);
 
     // 2. CSV parity with BOM, quotes, escaped quotes, embedded newlines, and short trailing rows
     const trickyCsv = '\ufeffstop_id,stop_name,desc\r\n1,"Hlavná stanica, ""A""","Line 1\nLine 2"\r\n\r\n2,Most SNP\n';
