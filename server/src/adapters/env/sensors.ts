@@ -4,8 +4,128 @@ import { CITY } from '../../../../shared/city.ts';
 import { readings } from './_readings.ts';
 
 const B = BOUNDS;
+const OMIT = new Set(CITY.text?.omitSources ?? []);
 /** Radius in km from the centre to the farthest corner of the bounds. */
 const REACH_KM = Math.ceil(Math.max(...[B.south, B.north].flatMap((la) => [B.west, B.east].map((lo) => Math.hypot((la - CENTER.lat) * 111.1, (lo - CENTER.lon) * 111.1 * Math.cos(CENTER.lat * Math.PI / 180))))));
+const SC_PAD = 0.02, SC_SOUTH = B.south - SC_PAD, SC_NORTH = B.north + SC_PAD, SC_WEST = B.west - SC_PAD, SC_EAST = B.east + SC_PAD;
+
+export const MAX_SENSOR_LOCATIONS = 1000;
+
+interface SensorMetricSpec {
+  slot: number;
+  label: string;
+  unit: string;
+  scale: number;
+  min: number;
+  max: number;
+}
+
+/** Physical plausibility bounds reject stuck SDS011 laser saturation (1999.9 µg/m³) and failed BME280/DHT22 probes. */
+export const SENSOR_SPECS: Readonly<Record<string, SensorMetricSpec>> = {
+  P1: { slot: 0, label: 'PM10', unit: 'µg/m³', scale: 1, min: 0, max: 1000 },
+  P2: { slot: 1, label: 'PM2.5', unit: 'µg/m³', scale: 1, min: 0, max: 500 },
+  temperature: { slot: 2, label: 'Temperature', unit: '°C', scale: 1, min: -50, max: 60 },
+  humidity: { slot: 3, label: 'Humidity', unit: '%', scale: 1, min: 0, max: 100 },
+  pressure_at_sealevel: { slot: 4, label: 'Pressure', unit: 'hPa', scale: 0.01, min: 850, max: 1090 },
+  noise_LAeq: { slot: 5, label: 'Noise', unit: 'dB(A)', scale: 1, min: 15, max: 135 },
+};
+const SLOT_META: readonly SensorMetricSpec[] = [
+  SENSOR_SPECS.P1, SENSOR_SPECS.P2, SENSOR_SPECS.temperature,
+  SENSOR_SPECS.humidity, SENSOR_SPECS.pressure_at_sealevel, SENSOR_SPECS.noise_LAeq,
+];
+
+/** Fast UTC parser for Sensor.Community "YYYY-MM-DD HH:MM:SS" timestamps without string-replace allocations. */
+export function parseSensorTs(raw: unknown): number | undefined {
+  if (typeof raw !== 'string' || raw.length < 19) return undefined;
+  if (raw.length === 19 && raw.charCodeAt(4) === 45 && raw.charCodeAt(7) === 45 && raw.charCodeAt(13) === 58 && raw.charCodeAt(16) === 58) {
+    const t = Date.UTC(+raw.slice(0, 4), +raw.slice(5, 7) - 1, +raw.slice(8, 10), +raw.slice(11, 13), +raw.slice(14, 16), +raw.slice(17, 19));
+    if (Number.isFinite(t)) return t;
+  }
+  const iso = raw.includes('T') ? raw : raw.replace(' ', 'T');
+  const t = Date.parse(iso.endsWith('Z') || /[+-]\d\d:?\d\d$/.test(iso) ? iso : iso + 'Z');
+  return Number.isFinite(t) ? t : undefined;
+}
+
+interface LocBucket {
+  lat: number;
+  lon: number;
+  t: number;
+  vals: Float64Array;
+  ts: Float64Array;
+  count: number;
+}
+
+/**
+ * Single-pass O(N) Sensor.Community filter & per-location merger:
+ * - Numeric bbox + indoor pre-check runs before timestamp parsing or bucket allocation
+ * - Per-metric timestamp tracking matches chronological merge without O(N log N) full-array sort
+ * - Hardware spike outliers are rejected and bounded at `maxLocations`
+ */
+export function parseSensorCommunity(
+  rows: unknown,
+  bounds = { south: SC_SOUTH, north: SC_NORTH, west: SC_WEST, east: SC_EAST },
+  maxLocations = MAX_SENSOR_LOCATIONS,
+): Entity[] {
+  if (!Array.isArray(rows) || !rows.length) return [];
+  const { south, north, west, east } = bounds;
+  const by = new Map<string | number, LocBucket>();
+
+  for (let i = 0; i < rows.length; i++) {
+    const s = rows[i];
+    const loc = s?.location;
+    if (!loc || loc.indoor || loc.id == null) continue;
+    const lat = +loc.latitude, lon = +loc.longitude;
+    if (!(lat >= south && lat <= north && lon >= west && lon <= east)) continue;
+    const vals = s.sensordatavalues;
+    if (!Array.isArray(vals) || !vals.length) continue;
+    const t = parseSensorTs(s.timestamp);
+    if (t === undefined) continue;
+
+    let b = by.get(loc.id);
+    for (let j = 0; j < vals.length; j++) {
+      const v = vals[j];
+      const spec = v ? SENSOR_SPECS[v.value_type] : undefined;
+      if (!spec) continue;
+      const scaled = +v.value * spec.scale;
+      if (!Number.isFinite(scaled) || scaled < spec.min || scaled > spec.max) continue;
+      if (!b) {
+        if (by.size >= maxLocations) by.delete(by.keys().next().value!);
+        const fv = new Float64Array(6); fv.fill(NaN);
+        b = { lat, lon, t, vals: fv, ts: new Float64Array(6), count: 0 };
+        by.set(loc.id, b);
+      }
+      const k = spec.slot;
+      if (t >= b.ts[k]) {
+        if (Number.isNaN(b.vals[k])) b.count++;
+        b.vals[k] = scaled;
+        b.ts[k] = t;
+      }
+      if (t > b.t) { b.t = t; b.lat = lat; b.lon = lon; }
+    }
+  }
+
+  const out: Entity[] = [];
+  for (const [id, b] of by) {
+    if (!b.count) continue;
+    const rRows: [string, number, string][] = [];
+    for (let k = 0; k < 6; k++) {
+      const v = b.vals[k];
+      if (!Number.isNaN(v)) rRows.push([SLOT_META[k].label, v, SLOT_META[k].unit]);
+    }
+    out.push({
+      id: 'sensor-community:' + id,
+      kind: 'sensor',
+      source: 'sensor-community',
+      basis: 'observed',
+      label: 'Community air sensor',
+      lat: b.lat,
+      lon: b.lon,
+      t: b.t,
+      props: { readings: readings(rRows), status: 'Sensor.Community (location rounded by provider)' },
+    });
+  }
+  return out;
+}
 
 const f2c = (f: number | null | undefined) => (f == null ? undefined : (f - 32) / 1.8);
 
@@ -13,6 +133,7 @@ const asos = defineAdapter({
   id: 'asos',
   intervalMs: 10 * 60e3,
   async poll(ctx) {
+    if (OMIT.has('asos')) return ctx.setEntities([]);
     const d = await ctx.json(`https://aviationweather.gov/api/data/metar?bbox=${B.south},${B.west},${(B.north + 0.02).toFixed(2)},${(B.east + 0.04).toFixed(2)}&format=json`), out: Entity[] = [];
     for (const m of d ?? []) {
       const t = ts(m.obsTime); if (!t || Date.now() - t > 3 * 3600e3) continue;
@@ -59,16 +180,8 @@ const sensorCommunity = defineAdapter({
   intervalMs: 5 * 60e3,
   async poll(ctx) {
     const d = await ctx.json<any[]>(`https://data.sensor.community/airrohr/v1/filter/area=${CENTER.lat.toFixed(3)},${CENTER.lon.toFixed(3)},${REACH_KM}`, { timeoutMs: 30000 });
-    const NAME: Record<string, [string, string, number]> = { P1: ['PM10', 'µg/m³', 1], P2: ['PM2.5', 'µg/m³', 1], temperature: ['Temperature', '°C', 1], humidity: ['Humidity', '%', 1], pressure_at_sealevel: ['Pressure', 'hPa', 0.01], noise_LAeq: ['Noise', 'dB(A)', 1] };
-    const by = new Map<string, { lat: number; lon: number; t: number; rows: Map<string, [string, number, string]> }>();
-    for (const s of d.sort((a, b) => (a.timestamp < b.timestamp ? -1 : 1))) {
-      const lat = +s.location.latitude, lon = +s.location.longitude, t = Date.parse(s.timestamp.replace(' ', 'T') + 'Z'); if (s.location.indoor || !inBounds(lat, lon, 0.02)) continue;
-      const e = by.get(s.location.id) ?? { lat, lon, t, rows: new Map() }; e.t = Math.max(e.t, t);
-      for (const v of s.sensordatavalues) { const n = NAME[v.value_type]; if (n && Number.isFinite(+v.value)) e.rows.set(n[0], [n[0], +v.value * n[2], n[1]]); }
-      by.set(s.location.id, e);
-    }
     // an empty list is a truthful answer: some cities have very few of these
-    ctx.setEntities([...by].map(([id, e]): Entity => ({ id: 'sensor-community:' + id, kind: 'sensor', source: 'sensor-community', basis: 'observed', label: 'Community air sensor', lat: e.lat, lon: e.lon, t: e.t, props: { readings: readings([...e.rows.values()]), status: 'Sensor.Community (location rounded by provider)' } })));
+    ctx.setEntities(parseSensorCommunity(d));
   },
 });
 
@@ -124,6 +237,7 @@ const phenocam = defineAdapter({
   id: 'phenocam',
   intervalMs: 30 * 60e3,
   async poll(ctx) {
+    if (OMIT.has('phenocam')) return ctx.setEntities([]);
     let cams = ctx.cacheGet<any[]>('cams');
     if (!cams) {
       cams = [];
