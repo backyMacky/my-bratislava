@@ -30,8 +30,8 @@
     "category": "water",
     "docs": "https://github.com/SOBOS-GmbH/public_waterlevel_api_doc",
     "endpoint": "https://api.pegelalarm.at/api/station/1.0/list",
-    "dataType": "JSON water level (cm), trend and flood thresholds",
-    "coverage": "Bratislava (5140-sk), Devín (5127-sk), Malé Pálenisko (5150-sk)",
+    "dataType": "JSON water level (cm), trend, stage rate of change (cm/h) and 1st–3rd degree flood thresholds",
+    "coverage": "10 Bratislava gauges: Danube at Bratislava (5140-sk), Devín (5127-sk), Devín-Lom (5128-sk), Rusovce (5141-sk), Čunovo (5138-sk), Hamuliakovo (5149-sk); Little Danube at Malé Pálenisko (5150-sk); Mosoni Danube at Čunovo (5157-sk); Vydrica (5130-sk); Račiansky potok (5180-sk)",
     "auth": "none",
     "pricing": "free",
     "rateLimit": "polled every 15 min",
@@ -41,10 +41,10 @@
     "class": "live",
     "status": "integrated",
     "tested": {
-      "at": "2026-12-13",
-      "result": "HTTP 200 JSON; Bratislava 334 cm (falling), Devín 214 cm (rising), Malé Pálenisko 173 cm (falling)"
+      "at": "2026-12-17",
+      "result": "HTTP 200 JSON; 10/10 gauges active in bounds; Danube at Bratislava 361 cm (falling, below 1st flood degree)"
     },
-    "limitations": "Reports water stage in cm and trend; discharge is not included for Slovak stations on this endpoint.",
+    "limitations": "Reports water stage in cm and trend; discharge is not included for Slovak stations on this endpoint (see bratislava-danube-discharge). Readings outside -150..1500 cm or older than 48 h are dropped.",
     "adapter": "cities/bratislava/adapters/env/danube.ts"
   },
   {
@@ -65,10 +65,10 @@
     "class": "live",
     "status": "integrated",
     "tested": {
-      "at": "2026-12-13",
-      "result": "HTTP 200 Atom/CAP 1.2 XML; 32 national entries parsed cleanly"
+      "at": "2026-12-17",
+      "result": "HTTP 200 Atom/CAP 1.2 XML (287 KB, 189 national entries) parsed in ~1 ms by a linear scanner; 8 active or upcoming Bratislava Region alerts"
     },
-    "limitations": "Only active alerts for Bratislava and Bratislava Region are displayed.",
+    "limitations": "Only active or upcoming (48 h) alerts for Bratislava and Bratislava Region (SK101–SK108) are displayed; expired warnings are dropped and bilingual duplicates collapse to English.",
     "adapter": "cities/bratislava/adapters/env/alerts.ts"
   },
   {
@@ -89,10 +89,10 @@
     "class": "live",
     "status": "integrated",
     "tested": {
-      "at": "2026-12-13",
-      "result": "HTTP 200 RSS XML"
+      "at": "2026-12-17",
+      "result": "HTTP 200 RSS XML; 4 outlets fetched in parallel (~300 ms wall time), 53 headlines after cross-outlet deduplication"
     },
-    "limitations": "No geographic coordinates; shown in the activity feed only.",
+    "limitations": "Headlines only. A headline naming exactly one Bratislava borough or landmark is pinned there; other stories appear in the activity feed only.",
     "adapter": "cities/bratislava/adapters/culture/news.ts"
   },
   {
@@ -113,10 +113,10 @@
     "class": "live",
     "status": "integrated",
     "tested": {
-      "at": "2026-12-13",
-      "result": "HTTP 200 RSS XML"
+      "at": "2026-12-17",
+      "result": "HTTP 200 RSS XML; 4 outlets fetched in parallel (~300 ms wall time), 53 headlines after cross-outlet deduplication"
     },
-    "limitations": "No geographic coordinates; shown in the activity feed only.",
+    "limitations": "Headlines only. A headline naming exactly one Bratislava borough or landmark is pinned there; other stories appear in the activity feed only.",
     "adapter": "cities/bratislava/adapters/culture/news.ts"
   },
   {
@@ -137,10 +137,10 @@
     "class": "live",
     "status": "integrated",
     "tested": {
-      "at": "2026-12-13",
-      "result": "HTTP 200 RSS XML"
+      "at": "2026-12-17",
+      "result": "HTTP 200 RSS XML; 4 outlets fetched in parallel (~300 ms wall time), 53 headlines after cross-outlet deduplication"
     },
-    "limitations": "No geographic coordinates; shown in the activity feed only.",
+    "limitations": "Headlines only. A headline naming exactly one Bratislava borough or landmark is pinned there; other stories appear in the activity feed only.",
     "adapter": "cities/bratislava/adapters/culture/news.ts"
   },
   {
@@ -161,10 +161,10 @@
     "class": "live",
     "status": "integrated",
     "tested": {
-      "at": "2026-12-13",
-      "result": "HTTP 200 RSS XML"
+      "at": "2026-12-17",
+      "result": "HTTP 200 RSS XML; 4 outlets fetched in parallel (~300 ms wall time), 53 headlines after cross-outlet deduplication"
     },
-    "limitations": "No geographic coordinates; shown in the activity feed only.",
+    "limitations": "Headlines only. A headline naming exactly one Bratislava borough or landmark is pinned there; other stories appear in the activity feed only.",
     "adapter": "cities/bratislava/adapters/culture/news.ts"
   },
   {
@@ -197,7 +197,7 @@
     "category": "weather",
     "docs": "https://www.rainviewer.com/api.html",
     "endpoint": "https://api.rainviewer.com/public/weather-maps.json",
-    "dataType": "PNG radar tile overlay over Bratislava (z=8, x=140, y=88)",
+    "dataType": "PNG radar tile overlay over Bratislava (z=8, x=140, y=88), newest valid frame plus nowcast metadata",
     "coverage": "Bratislava and Western Slovakia",
     "auth": "none",
     "pricing": "free",
@@ -208,10 +208,10 @@
     "class": "live",
     "status": "integrated",
     "tested": {
-      "at": "2026-12-13",
-      "result": "HTTP 200 PNG tile (256x256)"
+      "at": "2026-12-17",
+      "result": "HTTP 200 PNG tile (256x256); unchanged frames are not re-emitted between 5-min polls"
     },
-    "limitations": "Latest composite frame; non-commercial terms apply.",
+    "limitations": "Latest composite frame; non-commercial terms apply. Tile URLs are restricted to HTTPS *.rainviewer.com hosts.",
     "adapter": "cities/bratislava/adapters/env/radar.ts"
   },
   {
@@ -245,8 +245,8 @@
     "category": "environment",
     "docs": "https://open-meteo.com/en/docs/air-quality-api",
     "endpoint": "https://air-quality-api.open-meteo.com/v1/air-quality",
-    "dataType": "JSON European AQI, PM2.5, PM10, NO2, O3 and UV index across 5 Bratislava boroughs",
-    "coverage": "Staré Mesto, Petržalka, Ružinov, Karlova Ves, Rača",
+    "dataType": "JSON European AQI band, PM2.5, PM10, NO2, O3, SO2, CO, dust, aerosol optical depth, pollen and UV index across 8 Bratislava boroughs, with dominant pollutant",
+    "coverage": "Staré Mesto, Petržalka, Ružinov, Karlova Ves, Rača, Devínska Nová Ves, Podunajské Biskupice, Rusovce",
     "auth": "none",
     "pricing": "free",
     "rateLimit": "polled every 15 min",
@@ -256,8 +256,8 @@
     "class": "live",
     "status": "integrated",
     "tested": {
-      "at": "2026-12-13",
-      "result": "HTTP 200 JSON across 5 Bratislava coordinates"
+      "at": "2026-12-17",
+      "result": "HTTP 200 JSON across 8 Bratislava coordinates; EAQI 50 (Moderate), dominant PM2.5"
     },
     "limitations": "Atmospheric model grid estimate rather than street-level reference stations.",
     "adapter": "cities/bratislava/adapters/env/air-quality.ts"
@@ -269,7 +269,7 @@
     "category": "weather",
     "docs": "https://shmu.bmikuska.com/en",
     "endpoint": "https://shmu.bmikuska.com/api/v1/now",
-    "dataType": "JSON ALADIN 4.5 km meteorological model (temperature, wind, pressure, rain, cloud cover) for 4 Bratislava stations",
+    "dataType": "JSON ALADIN 4.5 km meteorological model (temperature, feels-like, wind and direction, pressure, rain, snow, cloud cover) for 4 Bratislava stations",
     "coverage": "Bratislava centrum, Airport, Koliba, Lamač",
     "auth": "none",
     "pricing": "free",
@@ -280,10 +280,82 @@
     "class": "live",
     "status": "integrated",
     "tested": {
-      "at": "2026-12-15",
-      "result": "HTTP 200 JSON across 4 Bratislava stations"
+      "at": "2026-12-17",
+      "result": "HTTP 200 JSON across 4/4 Bratislava stations, polled in parallel (~250 ms)"
     },
-    "limitations": "Numerical ALADIN 4.5 km model output.",
+    "limitations": "Numerical ALADIN 4.5 km model output. Upstream allows ~10 requests/min; a station that fails keeps its last reading for up to 2 h (marked staleFallback).",
     "adapter": "cities/bratislava/adapters/env/shmu-aladin.ts"
+  },
+  {
+    "id": "bratislava-danube-discharge",
+    "name": "Danube & Morava river discharge (GloFAS)",
+    "provider": "Open-Meteo / Copernicus EMS GloFAS v4",
+    "category": "water",
+    "docs": "https://open-meteo.com/en/docs/flood-api",
+    "endpoint": "https://flood-api.open-meteo.com/v1/flood",
+    "dataType": "JSON daily river discharge (m³/s), seasonal median anomaly and 5-day forecast peak across 4 Bratislava river points",
+    "coverage": "Danube (Devín Gate, Bratislava, Čunovo) and Morava at Devín",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "polled every 60 min",
+    "updateFrequency": "daily",
+    "observedLatency": "97 ms",
+    "license": "CC BY 4.0 (Open-Meteo / Copernicus Emergency Management Service GloFAS)",
+    "class": "near-real-time",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-17",
+      "result": "HTTP 200 JSON; Danube at Bratislava 2196.9 m³/s (100% of seasonal median), Morava at Devín 95.6 m³/s"
+    },
+    "limitations": "0.05° GloFAS hydrological ensemble grid (~5 km resolution) complementing SHMÚ cm stage gauges.",
+    "adapter": "cities/bratislava/adapters/env/ba-danube-discharge.ts"
+  },
+  {
+    "id": "bratislava-microclimate",
+    "name": "Bratislava urban & Carpathian microclimate sensors (model)",
+    "provider": "Open-Meteo",
+    "category": "environment",
+    "docs": "https://open-meteo.com/en/docs",
+    "endpoint": "https://api.open-meteo.com/v1/forecast",
+    "dataType": "JSON air & 0 cm soil temperature, 0–1 cm topsoil moisture, solar irradiance, humidity, VPD and urban-vs-hilltop heat delta across 6 ecological zones",
+    "coverage": "Kamzík Forest, Devínska Kobyla, Staré Mesto, Sad Janka Kráľa, Zlaté piesky, Rusovce",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "polled every 15 min",
+    "updateFrequency": "15 min",
+    "observedLatency": "103 ms",
+    "license": "CC BY 4.0 (Open-Meteo)",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-17",
+      "result": "HTTP 200 JSON across 6 Bratislava zones; Staré Mesto 2.2 °C vs Kamzík 0.3 °C (+1.9 °C urban delta), soil moisture 0.292 m³/m³"
+    },
+    "limitations": "High-resolution NWP land-surface model estimate rather than in-situ soil probes.",
+    "adapter": "cities/bratislava/adapters/env/ba-microclimate.ts"
+  },
+  {
+    "id": "bratislava-borough-civic",
+    "name": "Bratislava municipal borough civic notices",
+    "provider": "Miestne úrady Bratislava (Staré Mesto, Petržalka, Nové Mesto, Karlova Ves, Lamač, Vajnory)",
+    "category": "civic",
+    "docs": "https://www.bratislava.sk/",
+    "endpoint": "https://www.petrzalka.sk/feed/",
+    "dataType": "Public municipal RSS announcements (council sessions, urban tree/planning consultations, waste schedules, local civic events) geo-tagged to borough offices",
+    "coverage": "Staré Mesto, Petržalka, Nové Mesto, Karlova Ves, Lamač, Vajnory",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "polled every 30 min",
+    "updateFrequency": "hourly",
+    "observedLatency": "449 ms",
+    "license": "Public municipal information / RSS headlines and links only; personal administrative mail notices excluded",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-17",
+      "result": "HTTP 200 RSS XML across 6 borough feeds; 29 active geo-tagged civic announcements"
+    },
+    "limitations": "Covers the 6 Bratislava boroughs publishing public RSS feeds (staremesto.sk, petrzalka.sk, banm.sk, karlovaves.sk, lamac.sk, vajnory.sk); pinned to the issuing Miestny úrad.",
+    "adapter": "cities/bratislava/adapters/civic/borough-notices.ts"
   }
 ]
