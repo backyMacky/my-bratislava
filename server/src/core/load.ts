@@ -67,6 +67,8 @@ export function sourcePanelLines(r: SourceRecord): string[] {
   ].filter((x): x is string => typeof x === 'string' && x.length > 0);
 }
 
+const BOSTON_RE = /Boston|Logan/i;
+
 /** Registry rows offered in the data sources panel; Boston-only engine entries drop out elsewhere. */
 export function sourcesForPanel(records: SourceRecord[], c: City = CITY): SourceRecord[] {
   const omit = new Set(c.text?.omitSources ?? []);
@@ -74,8 +76,7 @@ export function sourcesForPanel(records: SourceRecord[], c: City = CITY): Source
   return records.filter((r) => {
     if (omit.has(r.id)) return false;
     if (typeof r.coverage === 'string' && r.coverage.includes('Greater Boston')) return false;
-    const head = [r.name, r.coverage, r.provider].filter(Boolean).join('\0');
-    if (/Boston|Logan/i.test(head)) return false;
+    if ((r.name && BOSTON_RE.test(r.name)) || (r.coverage && BOSTON_RE.test(r.coverage)) || (r.provider && BOSTON_RE.test(r.provider))) return false;
     return true;
   });
 }
@@ -88,9 +89,16 @@ export async function loadRules(): Promise<Rule[]> {
   return (m.RULES ?? m.default ?? []) as Rule[];
 }
 
+const helperCache = new Map<string, Record<string, unknown> | null>();
+
 /** A helper a city may provide for an engine route, such as live predictions for one stop. Undefined when it has none. */
 export async function cityHelper<T>(file: string, name: string): Promise<T | undefined> {
   const f = join(CITY_DIR, file);
-  if (!existsSync(f)) return undefined;
-  return (await import(pathToFileURL(f).href))[name] as T | undefined;
+  let mod = helperCache.get(f);
+  if (mod === undefined) {
+    mod = existsSync(f) ? ((await import(pathToFileURL(f).href)) as Record<string, unknown>) : null;
+    if (helperCache.size >= 32) helperCache.delete(helperCache.keys().next().value!);
+    helperCache.set(f, mod);
+  }
+  return mod ? (mod[name] as T | undefined) : undefined;
 }

@@ -107,7 +107,7 @@ let skyT = 0; function sky(dt: number) {
   cur.snow += (snow - cur.snow) * k; cur.wet += (wet - cur.wet) * (wet > cur.wet ? k : k * 0.15); cur.cloud += ((w.cloud ?? 0.3) - cur.cloud) * k; cur.vis += ((w.visibilityM ?? 16000) - cur.vis) * k; const season = season0 ?? (clock.preview ? SEASON[clock.preview] ?? ph : ph); season0 = null;
   const s = applySky(t, { ...w, cloud: cur.cloud, visibilityM: cur.vis }, { ...season, snow: cur.snow, wet: cur.wet }); en.night = s.night; en.soft = 1 - S(-1, 9, s.alt); en.exposure = 1.16 + 0.55 * (1 - S(2, 30, s.alt)) + 0.2 * S(0, -10, s.alt) + 0.3 * S(-6, 1, s.alt) * (1 - S(6, 18, s.alt)); U.uHour.value = hourIn(t); weather.rain = snowing ? 0 : Math.min(1, pr > 0 ? 0.25 + pr * 0.11 : w.wx === 'rain' || w.wx === 'thunder' ? 0.22 : 0); weather.snow = snowing ? Math.min(1, 0.25 + (w.snowMmH ?? 0.5) * 0.2) : 0; const lt: any = clock.env('lightning'); weather.lightning = clock.preview ? 0 : w.wx === 'thunder' || lt?.active ? 1 : 0; const tide: any = clock.env('tide'); U.uTide.value += ((tide?.levelMsl ?? 0) - U.uTide.value) * k; U.uWaterY.value = CITY.waterLevelM ?? U.uTide.value; const sea: any = clock.env('sea'); if (sea?.waveM != null && !clock.preview) U.uWave.value = Math.min(1, U.uWave.value * 0.5 + sea.waveM * 0.2);
   // representative traffic volume: typical curve by hour, pulled toward observed road speeds when a feed provides them
-  const hr = hourIn(clock.now()), i = Math.floor(hr), base = TRAFFIC[i % 24] + (TRAFFIC[(i + 1) % 24] - TRAFFIC[i % 24]) * (hr - i), dow = new Date(clock.now()).getDay(); typical += (base * (dow === 0 || dow === 6 ? 0.78 : 1) - typical) * k; let obs = 0, n = 0; for (const e of live.entities.values()) if (e.kind === 'roadsegment' && typeof e.props.ratio === 'number') { obs += e.props.ratio as number; n++; } U.uTraffic.value = n > 5 ? typical * 0.5 + (1.15 - obs / n) * 0.6 : typical; U.uTrafficOn.value = layer('traffic').on ? 1 : 0; U.uXray.value += (fleet.xray - U.uXray.value) * (1 - Math.exp(-dt * 4)); weather.update(dt, w);
+  const hr = hourIn(clock.now()), i = Math.floor(hr), base = TRAFFIC[i % 24] + (TRAFFIC[(i + 1) % 24] - TRAFFIC[i % 24]) * (hr - i), dow = new Date(clock.now()).getDay(); typical += (base * (dow === 0 || dow === 6 ? 0.78 : 1) - typical) * k; const { sum: obs, count: n } = live.roadSpeedStats(); U.uTraffic.value = n > 5 ? typical * 0.5 + (1.15 - obs / n) * 0.6 : typical; U.uTrafficOn.value = layer('traffic').on ? 1 : 0; U.uXray.value += (fleet.xray - U.uXray.value) * (1 - Math.exp(-dt * 4)); weather.update(dt, w);
 }
 en.onFrame.push((dt, now) => { clock.tick(dt); sky(dt); traffic.update(en.time); fleet.update(now, dt, live.skew); world.update(dt); labels.update(); app.tick(now); if ((en.city.loadedOnce || (now > 6500 && en.city.stats().tiles >= 45)) && !boot.classList.contains('out')) openUp(7); else if (!boot.classList.contains('out')) prog(live.connected ? 'Building the city' : 'Finding everyone', 0.5 + 0.5 * Math.min(1, en.city.stats().tiles / 70)); if (now - skyT > 1500) { skyT = now; const p = en.rig.goal, n = `#${p.x.toFixed(0)},${p.z.toFixed(0)},${p.dist.toFixed(0)},${(((p.az % 360) + 360) % 360).toFixed(0)},${p.tilt.toFixed(0)}`; if (n !== location.hash && !app.ambient && boot.classList.contains('out')) history.replaceState(null, '', n); } });
 // Dismissing the loading screen and landing the opening view are one step. When tiles are slow, the 15 s
@@ -132,9 +132,9 @@ canvas.addEventListener('click', (e) => {
   const g = ray ? en.city.ground(ray) : null;
   const models = CITY.models ?? [];
   const m = landmarkBlocksOverlay(b, g, models, genericName) ? null : world.pick(x, y);
-  if (m) { app.select({ t: m.ev ? 'event' : 'entity', id: m.id }); return; }
+  if (m) { app.select({ t: m.ev ? 'event' : 'entity', id: m.id }, true); return; }
   const t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight);
-  if (t) { app.select({ t: 'entity', id: t.e.id }); return; }
+  if (t) { app.select({ t: 'entity', id: t.e.id }, true); return; }
   const f = ray ? future.pick(ray) : null;
   if (f && (!b || f.dist <= ray!.origin.distanceTo(b.point))) { app.select({ t: 'building', name: f.m.n, x: (f.m.b[0] + f.m.b[2]) / 2, z: (f.m.b[1] + f.m.b[3]) / 2, top: f.m.b[5], base: f.m.b[4], kick: f.m.s ? 'Under construction' : 'Approved, not yet built', prov: future.credit ? `Form: ${future.credit}` : undefined, rec: { d: f.m.p } }); return; }
   const modelRec = (name: string) => {
@@ -152,14 +152,14 @@ canvas.addEventListener('click', (e) => {
     const terrain = en.city.height(routed.x, routed.z), base = landmarkGround(routed.meshBase, routed.hit, terrain);
     const hgt = landmarkHeight(routed.title, routed.meshBase, routed.meshTop, routed.modelH);
     const rec = modelRec(routed.title);
-    app.select({ t: 'building', id: routed.id, name: routed.title, x: routed.x, z: routed.z, top: base + hgt, base, kick: 'Landmark', prov: `Model: © ${routed.credit}`, ...(rec ? { rec } : {}) });
+    app.select({ t: 'building', id: routed.id, name: routed.title, x: routed.x, z: routed.z, top: base + hgt, base, kick: 'Landmark', prov: `Model: © ${routed.credit}`, ...(rec ? { rec } : {}) }, true);
     return;
   }
   // A shaded ward wins over a slug shell. A named building still opens its own card. Ward tags do the same.
   const ward = world.pickFill(ray ?? en.rig.ray(e.clientX, e.clientY));
-  if (ward && (!b || genericName(b.name)) && !(g && landmarkModelAt(models, g.x, g.z))) { app.select({ t: 'event', id: ward }); return; }
-  if (b) { app.select({ t: 'building', id: b.id, name: b.name, x: b.x, z: b.z, top: b.top, base: b.base }); return; }
-  if (ward) app.select({ t: 'event', id: ward }); else app.select(null);
+  if (ward && (!b || genericName(b.name)) && !(g && landmarkModelAt(models, g.x, g.z))) { app.select({ t: 'event', id: ward }, true); return; }
+  if (b) { app.select({ t: 'building', id: b.id, name: b.name, x: b.x, z: b.z, top: b.top, base: b.base }, true); return; }
+  if (ward) app.select({ t: 'event', id: ward }, true); else app.select(null);
 });
 canvas.addEventListener('dblclick', (e) => { const p = en.city.ground(en.rig.ray(e.clientX, e.clientY)); const [x, y] = at(e), t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); app.follow(); } else if (p) en.rig.flyTo({ x: p.x, z: p.z, dist: Math.max(400, en.rig.goal.dist * 0.5) }); });
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { sessionStorage.setItem('lb.lost', String(+(sess('lost') ?? 0) + 1)); sessionStorage.removeItem('lb.force'); } catch { /* ignore */ } setTimeout(() => location.reload(), 1200); });

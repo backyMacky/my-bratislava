@@ -1,20 +1,95 @@
-import { defineAdapter, HttpError, ts, localDate, localOffsetMs } from '../../core/adapter.ts';
+import { defineAdapter, HttpError, localDate, localOffsetMs } from '../../core/adapter.ts';
 import { CENTER, type CityEvent, type Entity } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
-import { fromOmm, look, sgp4, subpoint, sunlit, sunVec, type Elements, type Vec } from './_orbit.ts';
-import { altaz, crossing, elongation, moon, moonEcl, planet, PLANETS, separation, sun, sunEcl, topo, T } from './_astro.ts';
+import { fromOmm, look, sgp4, subpoint, sunlit, sunVec, type Elements, type Look, type Propagator, type Vec } from './_orbit.ts';
+import { altaz, crossing, elongation, moon, moonEcl, moonEl, planet, planetEl, PLANETS, separation, sun, sunEcl, topo, T } from './_astro.ts';
 
 export const { lat: LAT, lon: LON } = CENTER, SKY = `${CITY.name} sky`;
 const R1 = (v: number) => Math.round(v * 10) / 10;
 const COMPASS = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'];
 export const dir = (az: number) => COMPASS[Math.round((az % 360) / 22.5) % 16];
-export const clock = (t: number) => new Intl.DateTimeFormat('en-US', { timeZone: CITY.tz, hour: 'numeric', minute: '2-digit' }).format(t);
-export const day = (t: number) => new Intl.DateTimeFormat('en-US', { timeZone: CITY.tz, weekday: 'short', month: 'short', day: 'numeric' }).format(t);
-export const sunEl = (t: number) => look(sunVec(t), t, LAT, LON).el;
+
+// Pre-allocated Intl formatters avoid costly ICU formatter construction on every event/pass label.
+const CLOCK_FMT = new Intl.DateTimeFormat('en-US', { timeZone: CITY.tz, hour: 'numeric', minute: '2-digit' });
+const DAY_FMT = new Intl.DateTimeFormat('en-US', { timeZone: CITY.tz, weekday: 'short', month: 'short', day: 'numeric' });
+export const clock = (t: number) => CLOCK_FMT.format(t);
+export const day = (t: number) => DAY_FMT.format(t);
+
+const sunElVec: Vec = { x: 0, y: 0, z: 0 };
+const sunElLook: Look = { az: 0, el: 0, range: 0 };
+export const sunEl = (t: number) => look(sunVec(t, sunElVec), t, LAT, LON, 0.01, sunElLook).el;
 
 const FAMOUS: Record<number, string> = { 25544: 'International Space Station', 48274: 'Tiangong space station', 20580: 'Hubble Space Telescope' };
+const DOCKED_MODULES = /POISK|NAUKA|WENTIAN|MENGTIAN|PROGRESS|SOYUZ-MS|DRAGON|SHENZHOU|TIANZHOU|CYGNUS|HTV/;
+const nice = (s: string) => s.replace(/ R\/B.*$/, ' rocket body').replace(/ DEB$/, ' debris');
+
+export interface CompiledSat {
+  el: Elements;
+  at: Propagator;
+  label: string;
+  featured?: true;
+}
+
+export const MAX_SAT_CACHE = 1024;
+const satPropCache = new Map<string, CompiledSat>();
+let satCacheHits = 0;
+let satCacheMisses = 0;
+
+/**
+ * Compile CelesTrak OMM JSON records into reusable SGP4 propagators, memoized by `NORAD_CAT_ID:EPOCH`
+ * so unchanged orbital element sets are never re-parsed or re-initialized across poll ticks.
+ */
+export function compileSatellites(raw: readonly any[], now = Date.now()): CompiledSat[] {
+  const seen = new Set<number>();
+  const list: CompiledSat[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const o = raw[i];
+    const id = +(o?.NORAD_CAT_ID ?? 0);
+    if (!id || seen.has(id)) continue;
+    const name = String(o.OBJECT_NAME ?? '');
+    if (DOCKED_MODULES.test(name)) continue;
+    const key = `${id}:${o.EPOCH ?? ''}`;
+    let compiled = satPropCache.get(key);
+    if (compiled) {
+      satCacheHits++;
+      satPropCache.delete(key);
+      satPropCache.set(key, compiled);
+    } else {
+      let el: Elements;
+      try { el = fromOmm(o); } catch { continue; }
+      if (2 * Math.PI / el.n >= 225) continue;
+      compiled = {
+        el,
+        at: sgp4(el),
+        label: FAMOUS[el.id] ?? nice(el.name),
+        featured: FAMOUS[el.id] ? true : undefined,
+      };
+      satCacheMisses++;
+      satPropCache.set(key, compiled);
+      while (satPropCache.size > MAX_SAT_CACHE) satPropCache.delete(satPropCache.keys().next().value!);
+    }
+    if (now - compiled.el.epoch > 5 * 864e5) continue; // stale elements are not worth drawing
+    seen.add(id);
+    list.push(compiled);
+  }
+  return list;
+}
+
+export function satCacheStats() {
+  return { size: satPropCache.size, hits: satCacheHits, misses: satCacheMisses };
+}
+export function resetSatCacheForTest(): void {
+  satPropCache.clear();
+  satCacheHits = 0;
+  satCacheMisses = 0;
+}
+
 /** CelesTrak: fetched at most every 6 h (their limit is one download per 2 h per group); positions are propagated locally. */
-let sats: { el: Elements; at: (t: number) => Vec }[] = [], satsAt = 0, passes: CityEvent[] = [], passesAt = 0, gpNext = 0, gpFails = 0;
+let sats: CompiledSat[] = [], satsAt = 0, passes: CityEvent[] = [], passesAt = 0, gpNext = 0, gpFails = 0;
+const posScratch: Vec = { x: 0, y: 0, z: 0 };
+const posLaterScratch: Vec = { x: 0, y: 0, z: 0 };
+const lookScratch: Look = { az: 0, el: 0, range: 0 };
+const lookLaterScratch: Look = { az: 0, el: 0, range: 0 };
 
 const celestrak = defineAdapter({
   id: 'celestrak',
@@ -45,13 +120,7 @@ const celestrak = defineAdapter({
         }
       }
       if (refresh && raw) {
-        const seen = new Set<number>(), list: typeof sats = [];
-        for (const o of raw) {
-          const el = fromOmm(o); if (seen.has(el.id) || now - el.epoch > 5 * 864e5 || 2 * Math.PI / el.n >= 225) continue; // stale elements are not worth drawing
-          // of the station complex keep one object each, not every docked module
-          if (/POISK|NAUKA|WENTIAN|MENGTIAN|PROGRESS|SOYUZ-MS|DRAGON|SHENZHOU|TIANZHOU|CYGNUS|HTV/.test(el.name)) continue;
-          seen.add(el.id); list.push({ el, at: sgp4(el) });
-        }
+        const list = compileSatellites(raw, now);
         if (!list.length) {
           ctx.log('celestrak returned no fresh elements');
           if (!sats.length) { ctx.setEntities([]); return; }
@@ -59,45 +128,71 @@ const celestrak = defineAdapter({
       }
     }
     const dark = sunEl(now) < -6, out: Entity[] = []; let litUp = 0;
-    for (const { el, at } of sats) {
-      const p = at(now), l = look(p, now, LAT, LON); if (!(l.el > 5)) continue;
-      const s = subpoint(p, now), lit = sunlit(p, now), later = look(at(now + 5000), now + 5000, LAT, LON); if (lit && l.el > 10) litUp++;
+    for (let i = 0; i < sats.length; i++) {
+      const { el, at, label, featured } = sats[i];
+      const p = at(now, posScratch);
+      const l = look(p, now, LAT, LON, 0.01, lookScratch);
+      if (!(l.el > 5)) continue;
+      const s = subpoint(p, now), lit = sunlit(p, now);
+      const later = look(at(now + 5000, posLaterScratch), now + 5000, LAT, LON, 0.01, lookLaterScratch);
+      if (lit && l.el > 10) litUp++;
       out.push({
-        id: 'celestrak:' + el.id, kind: 'satellite', source: 'celestrak', basis: 'estimated', label: FAMOUS[el.id] ?? nice(el.name), lat: s.lat, lon: s.lon, alt: Math.round(s.alt * 1000), t: now, expires: now + 120e3,
-        props: { az: R1(l.az), el: R1(l.el), rangeKm: Math.round(l.range), azRate: Math.round((((later.az - l.az + 540) % 360) - 180) * 200) / 1000, elRate: Math.round((later.el - l.el) * 200) / 1000, sunlit: lit, visible: lit && dark && l.el > 10, norad: el.id, elementsAgeH: Math.round((now - el.epoch) / 36e5), featured: !!FAMOUS[el.id] || undefined },
+        id: 'celestrak:' + el.id, kind: 'satellite', source: 'celestrak', basis: 'estimated', label, lat: s.lat, lon: s.lon, alt: Math.round(s.alt * 1000), t: now, expires: now + 120e3,
+        props: { az: R1(l.az), el: R1(l.el), rangeKm: Math.round(l.range), azRate: Math.round((((later.az - l.az + 540) % 360) - 180) * 200) / 1000, elRate: Math.round((later.el - l.el) * 200) / 1000, sunlit: lit, visible: lit && dark && l.el > 10, norad: el.id, elementsAgeH: Math.round((now - el.epoch) / 36e5), featured },
       });
     }
     ctx.setEntities(out);
     ctx.env('satellites', { aboveHorizon: out.length, sunlit: litUp, visibleNow: dark ? litUp : 0, tracked: sats.length }, now, 'estimated');
-    if (now - passesAt > 30 * 60e3) { passes = findPasses(now); passesAt = now; }
+    if (now - passesAt > 30 * 60e3) { passes = findPasses(now, sats); passesAt = now; }
     ctx.setEvents(passes.filter((e) => e.end! > now - 60e3));
   },
 });
-const nice = (s: string) => s.replace(/ R\/B.*$/, ' rocket body').replace(/ DEB$/, ' debris');
 
-function findPasses(now: number): CityEvent[] {
+const passVec: Vec = { x: 0, y: 0, z: 0 };
+const passLook: Look = { az: 0, el: 0, range: 0 };
+
+export function findPasses(now: number, satList: readonly CompiledSat[] = sats): CityEvent[] {
   const ev: CityEvent[] = [], H = 10;
   for (const id of Object.keys(FAMOUS).map(Number)) {
-    const s = sats.find((x) => x.el.id === id); if (!s) continue;
-    const f = (t: number) => look(s.at(t), t, LAT, LON);
+    const s = satList.find((x) => x.el.id === id); if (!s) continue;
+    const evalLook = (t: number) => look(s.at(t, passVec), t, LAT, LON, 0.01, passLook);
     for (let t = now - 10 * 60e3; t < now + 48 * 3600e3;) {
-      if (f(t).el < H) { t += 30e3; continue; }
-      const edge = (a: number, b: number) => { const up = f(b).el > H; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (f(m).el > H === up) b = m; else a = m; } return Math.round(b / 1000) * 1000; };
-      const rise = edge(t - 30e3, t); let end = t; while (f(end).el >= H) end += 15e3; const set = edge(end - 15e3, end);
-      let max = { el: 0, az: 0, t: rise, range: 0 }, seenFrom = 0, seenTo = 0, best = { el: 0, az: 0, t: 0 };
+      if (evalLook(t).el < H) { t += 30e3; continue; }
+      const edge = (a: number, b: number) => {
+        const up = evalLook(b).el > H;
+        for (let i = 0; i < 14; i++) {
+          const m = (a + b) / 2;
+          if ((evalLook(m).el > H) === up) b = m; else a = m;
+        }
+        return Math.round(b / 1000) * 1000;
+      };
+      const rise = edge(t - 30e3, t);
+      let end = t;
+      while (evalLook(end).el >= H) end += 15e3;
+      const set = edge(end - 15e3, end);
+      let maxEl = 0, maxAz = 0, maxT = rise, maxRange = 0, seenFrom = 0, seenTo = 0, bestEl = 0;
       for (let x = rise; x <= set; x += 2000) {
-        const q = f(x); if (q.el > max.el) max = { ...q, t: x };
-        if (sunEl(x) < -6 && sunlit(s.at(x), x)) { seenFrom ||= x; seenTo = x; if (q.el > best.el) best = { el: q.el, az: q.az, t: x }; }
+        const q = evalLook(x);
+        if (q.el > maxEl) { maxEl = q.el; maxAz = q.az; maxRange = q.range; maxT = x; }
+        if (sunEl(x) < -6 && sunlit(passVec, x)) {
+          seenFrom ||= x; seenTo = x;
+          if (q.el > bestEl) bestEl = q.el;
+        }
       }
       t = end + 60e3;
-      const visible = seenTo - seenFrom >= 30e3; if (set < now || (!visible && (id !== 25544 || max.el < 45))) continue; // an unseen pass is only worth a mention when it is nearly overhead
-      const a = f(rise), z = f(set), track = []; for (let i = 0; i <= 8; i++) { const x = rise + ((set - rise) * i) / 8, q = f(x); track.push([x, R1(q.az), R1(q.el)]); }
+      const visible = seenTo - seenFrom >= 30e3;
+      if (set < now || (!visible && (id !== 25544 || maxEl < 45))) continue; // an unseen pass is only worth a mention when it is nearly overhead
+      const riseAz = evalLook(rise).az, setAz = evalLook(set).az, track = [];
+      for (let i = 0; i <= 8; i++) {
+        const x = rise + ((set - rise) * i) / 8, q = evalLook(x);
+        track.push([x, R1(q.az), R1(q.el)]);
+      }
       ev.push({
-        id: `celestrak:pass-${id}-${Math.round(max.t / 600e3)}`, kind: 'satellite-pass', source: 'celestrak', basis: 'estimated', severity: visible && best.el >= 40 ? 1 : 0, t: s.el.epoch, start: rise, end: set, expires: set + 10 * 60e3,
-        title: visible ? `${FAMOUS[id]} visible ${clock(seenFrom)}, up to ${Math.round(best.el)}° high` : `${FAMOUS[id]} passes overhead unseen, ${clock(max.t)}`,
-        detail: visible ? `Rises in the ${dir(a.az)} at ${clock(rise)}, highest (${Math.round(max.el)}°) in the ${dir(max.az)} at ${clock(max.t)}, sets in the ${dir(z.az)} at ${clock(set)}.${seenFrom > rise + 10e3 ? ' Emerges from Earth’s shadow on the way.' : ''}${seenTo < set - 10e3 ? ' Fades into Earth’s shadow before setting.' : ''}` : `Peak ${Math.round(max.el)}° in the ${dir(max.az)}. ${sunEl(max.t) > -6 ? 'The sky is too bright to see it.' : 'It is in Earth’s shadow.'}`,
+        id: `celestrak:pass-${id}-${Math.round(maxT / 600e3)}`, kind: 'satellite-pass', source: 'celestrak', basis: 'estimated', severity: visible && bestEl >= 40 ? 1 : 0, t: s.el.epoch, start: rise, end: set, expires: set + 10 * 60e3,
+        title: visible ? `${FAMOUS[id]} visible ${clock(seenFrom)}, up to ${Math.round(bestEl)}° high` : `${FAMOUS[id]} passes overhead unseen, ${clock(maxT)}`,
+        detail: visible ? `Rises in the ${dir(riseAz)} at ${clock(rise)}, highest (${Math.round(maxEl)}°) in the ${dir(maxAz)} at ${clock(maxT)}, sets in the ${dir(setAz)} at ${clock(set)}.${seenFrom > rise + 10e3 ? ' Emerges from Earth’s shadow on the way.' : ''}${seenTo < set - 10e3 ? ' Fades into Earth’s shadow before setting.' : ''}` : `Peak ${Math.round(maxEl)}° in the ${dir(maxAz)}. ${sunEl(maxT) > -6 ? 'The sky is too bright to see it.' : 'It is in Earth’s shadow.'}`,
         place: SKY, url: id === 25544 ? 'https://spotthestation.nasa.gov/' : undefined,
-        props: { norad: id, visible, rise: { t: rise, az: R1(a.az), el: H }, max: { t: max.t, az: R1(max.az), el: R1(max.el), rangeKm: Math.round(max.range) }, set: { t: set, az: R1(z.az), el: H }, ...(visible ? { seen: { from: seenFrom, to: seenTo, bestEl: R1(best.el) } } : {}), track },
+        props: { norad: id, visible, rise: { t: rise, az: R1(riseAz), el: H }, max: { t: maxT, az: R1(maxAz), el: R1(maxEl), rangeKm: Math.round(maxRange) }, set: { t: set, az: R1(setAz), el: H }, ...(visible ? { seen: { from: seenFrom, to: seenTo, bestEl: R1(bestEl) } } : {}), track },
       });
     }
   }
@@ -109,26 +204,78 @@ const SHOWERS: [string, number, number][] = [['Quadrantids', 283.15, 80], ['Lyri
 const PHASE = ['New moon', 'First quarter moon', 'Full moon', 'Last quarter moon'];
 const phaseName = (e: number) => (e < 7 || e > 353 ? 'New moon' : e < 83 ? 'Waxing crescent' : e < 97 ? 'First quarter' : e < 173 ? 'Waxing gibbous' : e < 187 ? 'Full moon' : e < 263 ? 'Waning gibbous' : e < 277 ? 'Last quarter' : 'Waning crescent');
 
-/** Next rise and set within 26 h; h0 is the standard altitude. */
-function riseSet(f: (t: number) => number, now: number, h0: number) {
-  let rise: number | undefined, set: number | undefined, prev = f(now) - h0;
-  for (let t = now + 5 * 60e3; t < now + 26 * 3600e3 && !(rise && set); t += 5 * 60e3) {
-    const cur = f(t) - h0;
-    if ((prev < 0) !== (cur < 0)) { const x = Math.round((t - 5 * 60e3 + (5 * 60e3 * prev) / (prev - cur)) / 60e3) * 60e3; if (cur > 0) rise ??= x; else set ??= x; }
+const COARSE_STEP = 15 * 60e3;
+const FINE_STEP = 5 * 60e3;
+
+/**
+ * Next rise and set within 26 h; h0 is the standard altitude.
+ * Uses a 15-minute coarse scan with 5-minute bracket refinement on sign changes or near-horizon grazing (< 1.5°),
+ * producing identical 1-minute rounded timestamps in ~1/3 the ephemeris evaluations.
+ */
+export function riseSet(f: (t: number) => number, now: number, h0: number) {
+  let rise: number | undefined, set: number | undefined;
+  const endLimit = now + 26 * 3600e3;
+  let prevT = now;
+  let prev = f(now) - h0;
+
+  const refine5m = (tStart: number, vStart: number, tEnd: number, vEnd: number) => {
+    let p = vStart;
+    for (let s = tStart + FINE_STEP; s <= tEnd && !(rise && set); s += FINE_STEP) {
+      const c = s === tEnd ? vEnd : f(s) - h0;
+      if ((p < 0) !== (c < 0)) {
+        const x = Math.round((s - FINE_STEP + (FINE_STEP * p) / (p - c)) / 60e3) * 60e3;
+        if (c > 0) rise ??= x; else set ??= x;
+      }
+      p = c;
+    }
+  };
+
+  for (let t = now + COARSE_STEP; t < endLimit + COARSE_STEP && !(rise && set); t += COARSE_STEP) {
+    const clampedT = t >= endLimit ? endLimit - FINE_STEP : t;
+    if (clampedT <= prevT) break;
+    const cur = f(clampedT) - h0;
+    if ((prev < 0) !== (cur < 0) || Math.abs(prev) < 1.5 || Math.abs(cur) < 1.5) {
+      refine5m(prevT, prev, clampedT, cur);
+    }
+    prevT = clampedT;
     prev = cur;
+    if (clampedT >= endLimit - FINE_STEP) break;
   }
   return { rise, set };
 }
+
 let almanac: CityEvent[] = [], almanacAt = 0;
+
+export function computeSkyState(now = Date.now()) {
+  const m = moon(now), sPos = sun(now), el = elongation(now);
+  const am = altaz(m, now, LAT, LON), as = altaz(sPos, now, LAT, LON);
+  const illum = (1 - Math.cos((separation(sPos, m) * Math.PI) / 180)) / 2;
+  const planets = PLANETS.map((n) => {
+    const p = planet(n, now), a = altaz(p, now, LAT, LON);
+    return {
+      name: n, az: R1(a.az), el: R1(a.el), mag: R1(p.mag), elongation: Math.round(p.elong),
+      up: a.el > 0, visible: a.el > 8 && as.el < -6 && p.elong > 12,
+      ...riseSet((t) => planetEl(n, t, LAT, LON), now, -0.57),
+    };
+  });
+  return {
+    moon: {
+      phase: phaseName(el), elongation: R1(el), illumination: Math.round(illum * 100) / 100,
+      az: R1(am.az), el: R1(am.el), distKm: Math.round(m.distKm),
+      ...riseSet((t) => moonEl(t, LAT, LON), now, 0.125),
+    },
+    sun: { az: R1(as.az), el: R1(as.el) },
+    planets,
+    accuracy: 'Moon 0.02°, planets a few arcminutes',
+  };
+}
 
 const astronomy = defineAdapter({
   id: 'astronomy',
   intervalMs: 2 * 60e3,
   async poll(ctx) {
-    const now = Date.now(), m = moon(now), el = elongation(now), am = altaz(m, now, LAT, LON), as = altaz(sun(now), now, LAT, LON), illum = (1 - Math.cos((separation(sun(now), m) * Math.PI) / 180)) / 2;
-    const up = (f: (t: number) => any, t: number) => altaz(f(t), t, LAT, LON).el;
-    const planets = PLANETS.map((n) => { const p = planet(n, now), a = altaz(p, now, LAT, LON); return { name: n, az: R1(a.az), el: R1(a.el), mag: R1(p.mag), elongation: Math.round(p.elong), up: a.el > 0, visible: a.el > 8 && as.el < -6 && p.elong > 12, ...riseSet((t) => up((x) => planet(n, x), t), now, -0.57) }; });
-    ctx.env('sky', { moon: { phase: phaseName(el), elongation: R1(el), illumination: Math.round(illum * 100) / 100, az: R1(am.az), el: R1(am.el), distKm: Math.round(m.distKm), ...riseSet((t) => up(moon, t), now, 0.125) }, sun: { az: R1(as.az), el: R1(as.el) }, planets, accuracy: 'Moon 0.02°, planets a few arcminutes' }, now, 'estimated');
+    const now = Date.now();
+    ctx.env('sky', computeSkyState(now), now, 'estimated');
     if (now - almanacAt > 3600e3) { almanac = build(now); almanacAt = now; }
     ctx.setEvents(almanac);
   },
@@ -187,7 +334,6 @@ const neo = defineAdapter({
     ctx.setEvents(ev);
   },
 });
-
 
 // Space weather and rocket launches depend on where you stand, so a city writes its own; Boston has both.
 export default [celestrak, astronomy, neo];

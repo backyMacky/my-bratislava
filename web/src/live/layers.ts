@@ -50,14 +50,57 @@ for (const l of LAYERS) {
 }
 const omit = new Set(CITY.text?.omitLayers ?? []);
 if (omit.size) for (let i = LAYERS.length - 1; i >= 0; i--) if (omit.has(LAYERS[i].id)) LAYERS.splice(i, 1);
+
+const LAYER_BY_ID = new Map<string, Layer>();
 const eMap = new Map<string, Layer[]>(), vMap = new Map<string, Layer[]>();
-for (const l of LAYERS) { for (const k of l.kinds ?? []) eMap.set(k, [...(eMap.get(k) ?? []), l]); for (const k of l.events ?? []) vMap.set(k, [...(vMap.get(k) ?? []), l]); }
-const choose = (ls: Layer[] | undefined, src: string) => ls?.find((l) => (!l.sources || l.sources.test(src)) && (!l.notSources || !l.notSources.test(src)));
-export const layerOfEntity = (e: Entity) => choose(eMap.get(e.kind), e.source);
-export const layerOfEvent = (e: CityEvent) => choose(vMap.get(e.kind), e.source);
+const eDirect = new Map<string, Layer>(), vDirect = new Map<string, Layer>();
+
+function rebuildLayerMaps() {
+  LAYER_BY_ID.clear(); eMap.clear(); vMap.clear(); eDirect.clear(); vDirect.clear();
+  for (let i = 0; i < LAYERS.length; i++) {
+    const l = LAYERS[i];
+    LAYER_BY_ID.set(l.id, l);
+    if (l.kinds) {
+      for (let j = 0; j < l.kinds.length; j++) {
+        const k = l.kinds[j];
+        let arr = eMap.get(k);
+        if (!arr) eMap.set(k, (arr = []));
+        arr.push(l);
+      }
+    }
+    if (l.events) {
+      for (let j = 0; j < l.events.length; j++) {
+        const k = l.events[j];
+        let arr = vMap.get(k);
+        if (!arr) vMap.set(k, (arr = []));
+        arr.push(l);
+      }
+    }
+  }
+  for (const [k, ls] of eMap) if (ls.length === 1 && !ls[0].sources && !ls[0].notSources) eDirect.set(k, ls[0]);
+  for (const [k, ls] of vMap) if (ls.length === 1 && !ls[0].sources && !ls[0].notSources) vDirect.set(k, ls[0]);
+}
+rebuildLayerMaps();
+
+function choose(ls: Layer[] | undefined, src: string): Layer | undefined {
+  if (!ls) return undefined;
+  for (let i = 0; i < ls.length; i++) {
+    const l = ls[i];
+    if ((!l.sources || l.sources.test(src)) && (!l.notSources || !l.notSources.test(src))) return l;
+  }
+  return undefined;
+}
+export const layerOfEntity = (e: Entity): Layer | undefined => eDirect.get(e.kind) ?? choose(eMap.get(e.kind), e.source);
+export const layerOfEvent = (e: CityEvent): Layer | undefined => vDirect.get(e.kind) ?? choose(vMap.get(e.kind), e.source);
 const KEY = 'lb.layers';
 try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); for (const l of LAYERS) if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ }
-export const layer = (id: string) => LAYERS.find((l) => l.id === id)!;
+export const layer = (id: string): Layer => LAYER_BY_ID.get(id)!;
 /** A layer that arrives after start (a baked overlay): placed before the last group, with the choice the visitor saved for it. */
-export function addLayer(l: Layer) { if (LAYERS.some((x) => x.id === l.id)) return; try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ } const i = LAYERS.findIndex((x) => x.group === 'World'); LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l); }
+export function addLayer(l: Layer) {
+  if (LAYER_BY_ID.has(l.id)) return;
+  try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ }
+  const i = LAYERS.findIndex((x) => x.group === 'World');
+  LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l);
+  rebuildLayerMaps();
+}
 export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(LAYERS.map((l) => [l.id, l.on])))); } catch { /* ignore */ } };

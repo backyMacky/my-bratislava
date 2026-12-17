@@ -7,7 +7,7 @@
   "description": "A miniature of Bratislava that runs on the real city's data.",
   "tz": "Europe/Bratislava",
   "center": { "lat": 48.1438, "lon": 17.1082 },
-  "bounds": { "south": 48.04, "west": 16.95, "north": 48.24, "east": 17.27 },
+  "bounds": { "south": 48.015, "west": 16.95, "north": 48.24, "east": 17.27 },
   "sea": [48.03, 16.93, 48.2, 17.28],
   "air": { "lat": 48.16, "lon": 17.15, "nm": 30 },
   "airport": {
@@ -60,7 +60,7 @@
     "water": ["#4a7f82", "#2f6b70", "#21515b"],
     "grade": { "warm": [1.03, 1.0, 0.96], "sat": 1.1, "haze": 0.72 }
   },
-  "noHistory": ["slovnaft-bajk", "whitebikes"],
+  "noHistory": ["slovnaft-bajk", "whitebikes", "ba-nextbike"],
   "waterLevelM": 127.6,
   "units": "metric",
   "monuments": [
@@ -71,7 +71,8 @@
     { "kind": "tv-tower", "name": "Kamzík TV Tower", "x": -1005, "z": -4303 },
     { "kind": "obelisk", "name": "Slavín War Memorial", "x": -641, "z": -1123, "rot": -0.3 },
     { "kind": "devin-castle", "name": "Devín Castle", "x": -9682, "z": -3336, "rot": 0.45 },
-    { "kind": "pyramid", "name": "Slovak Radio Building", "x": 428, "z": -1135 }
+    { "kind": "danubiana", "name": "Danubiana Meulensteen Art Museum", "x": 7821, "z": 11880, "rot": -0.4 },
+    { "kind": "port-cranes", "name": "Danube Port Cranes", "x": 2739, "z": 812, "rot": -0.2 }
   ],
   "products": { "future": false, "tours": false, "past": false, "overlays": false, "years": false },
   "places": [
@@ -93,6 +94,7 @@
     ["Tehelné pole and Nové Mesto", { "x": 2121, "z": -2202, "dist": 2400, "az": 35, "tilt": 34 }],
     ["Danube Port", { "x": 2739, "z": 812, "dist": 3400, "az": 300, "tilt": 28 }],
     ["Rusovce and Jarovce", { "x": 2962, "z": 10096, "dist": 3200, "az": 15, "tilt": 30 }],
+    ["Danubiana and Čunovo", { "x": 7821, "z": 11880, "dist": 1600, "az": 315, "tilt": 26 }],
     ["M. R. Štefánik Airport", { "x": 7777, "z": -2935, "dist": 3400, "az": 310, "tilt": 32 }],
     ["Hlavná stanica", { "x": -119, "z": -1612, "dist": 1600, "az": 170, "tilt": 34 }],
     ["Whole city", { "x": 400, "z": -200, "dist": 36000, "az": 15, "tilt": 50 }]
@@ -142,7 +144,9 @@
     { "name": "TIPOS Aréna", "x": 2025, "z": -1920, "r": 100, "h": 28, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q203932", "Ondrej Nepela Arena", 1, 1], "hist": { "y": 1940, "style": "Modern multi-purpose ice arena" } },
     { "name": "Aupark Bratislava", "x": -110, "z": 1265, "r": 110, "h": 96, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q3489901", "Aupark", 1, 1], "hist": { "y": 2001, "style": "Contemporary shopping & office tower" } },
     { "name": "Hlavná stanica", "x": -119, "z": -1612, "r": 110, "h": 18, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q899662", "Bratislava hlavná stanica", 1, 1], "hist": { "y": 1848, "style": "Historic railway terminal" } },
-    { "name": "M. R. Štefánik Airport", "x": 7777, "z": -2935, "r": 160, "h": 22, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q828379", "M. R. Štefánik Airport", 1, 1], "hist": { "y": 1951, "style": "International airport terminal" } }
+    { "name": "M. R. Štefánik Airport", "x": 7777, "z": -2935, "r": 160, "h": 22, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q828379", "M. R. Štefánik Airport", 1, 1], "hist": { "y": 1951, "style": "International airport terminal" } },
+    { "name": "Sky Park", "x": 1320, "z": 225, "r": 130, "h": 104, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q97579154", "SKY PARK", 1, 1], "hist": { "y": 2020, "style": "Deconstructivist high-rise complex", "by": "Zaha Hadid Architects" } },
+    { "name": "Danubiana Meulensteen Art Museum", "x": 7821, "z": 11880, "r": 90, "h": 14, "credit": "OpenStreetMap & Overture Maps", "wk": ["Q1165115", "Danubiana Meulensteen Art Museum", 1, 1], "hist": { "y": 2000, "style": "Contemporary river peninsula museum", "by": "Peter Žalman" } }
   ],
   "showcase": {
     "preview": "summer",
@@ -268,8 +272,8 @@
   },
   "text": {
     "picture": "Bratislava Castle, Most SNP, Old Town and the Danube as a 3D miniature",
-    "bikeshare": "Slovnaft BAjk & WhiteBikes",
-    "welcome": "Planes over BTS, riverboats on the Danube, 194 bikeshare docks, Danube river gauges, European rain radar, air quality, and SHMÚ warnings are live. ",
+    "bikeshare": "Slovnaft BAjk, WhiteBikes & nextbike",
+    "welcome": "Planes over BTS, riverboats on the Danube, 640 bikeshare stations, Danube river gauges, mobility counters, European rain radar, air quality, and SHMÚ warnings are live. ",
     "welcomeCoda": "{tap} a plane, a Danube boat, a bike dock, a gauge, or a building.",
     "simulated": "",
     "trafficNote": "ambient traffic simulated",
@@ -280,7 +284,7 @@
       "bus": "Buses & trolleybuses",
       "sea": "Boats on the Danube",
       "buoys": "Danube river gauges",
-      "bikes": "Slovnaft BAjk & WhiteBikes",
+      "bikes": "Slovnaft BAjk, WhiteBikes & nextbike",
       "radar": "Precipitation radar (Europe)",
       "weatheralerts": "Weather warnings (SHMÚ)",
       "community": "Local news & Bratislava"
@@ -288,8 +292,8 @@
     "groups": { "Harbor & sky": "Danube & sky" },
     "omitLayers": [
       "commuter", "stations", "transitalerts", "groundwater", "marine", "cameras",
-      "roads", "construction", "ev", "crashes", "counters",
-      "sports", "stage", "culture", "art", "311", "dev", "meetings", "courts", "outages", "safety", "infra"
+      "roads", "crashes",
+      "art", "311", "dev", "meetings", "courts", "outages", "safety", "infra"
     ],
     "omitSources": [
       "faa-nas", "faa-atis", "faa-tfr", "pireps", "tsa-waits",
@@ -309,12 +313,17 @@
       "). Aircraft: ", ["adsb.fi", "https://adsb.fi/"], " (personal, non-commercial) with ", ["adsb.lol", "https://adsb.lol/"],
       " (ODbL) fallback. Riverboats: ", ["Open Waters AIS", "https://openwaters.io/"],
       ". Bikeshare: ", ["Slovnaft BAjk via CityBikes", "https://api.citybik.es/v2/"],
-      " and ", ["WhiteBikes GBFS", "https://whitebikes.info/"],
-      ". Danube gauges: ", ["Slovakia Ministry of Environment (SHMÚ) via Pegelalarm", "https://pegelalarm.at/"],
+      ", ", ["WhiteBikes GBFS", "https://whitebikes.info/"],
+      " and ", ["nextbike Slovakia", "https://nextbikeslovakia.com/"],
+      ". Danube gauges & discharge: ", ["Slovakia Ministry of Environment (SHMÚ) via Pegelalarm", "https://pegelalarm.at/"],
+      " and ", ["Copernicus GloFAS", "https://open-meteo.com/en/docs/flood-api"],
       ". Weather & air: ", ["Open-Meteo", "https://open-meteo.com/"], " (", ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
       "), ", ["RainViewer", "https://www.rainviewer.com/"],
       " and ", ["Meteoalarm / SHMÚ", "https://meteoalarm.org/"],
-      ". Sensors: ", ["Sensor.Community", "https://sensor.community/"],
+      ". Sensors & seismology: ", ["Sensor.Community", "https://sensor.community/"],
+      ", ", ["EMSC", "https://www.seismicportal.eu/"],
+      " and ", ["GFZ GEOFON", "https://geofon.gfz.de/"],
+      ". Cultural listings: ", ["Visit Bratislava & BKIS", "https://www.visitbratislava.com/events/"],
       ". Wildlife: ", ["iNaturalist", "https://www.inaturalist.org/"], "."
     ],
     "standing": "A free, non-commercial hobby project. Not affiliated with or endorsed by the City of Bratislava, DPB, SHMÚ, Slovnaft BAjk, or any data provider. Not for navigation, safety, or travel decisions."

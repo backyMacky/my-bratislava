@@ -155,6 +155,8 @@ CURATED = {
     'Q828379': ['M. R. Štefánik Airport', None],
     'Q899662': ['Bratislava hlavná stanica', None],
     'Q435423': ['Starý most', None],
+    'Q97579154': ['sk:SKY PARK', None],
+    'Q1165115': ['sk:Danubiana Meulensteen Art Museum', None],
 }
 for q, val in CURATED.items():
     if q not in wiki_map:

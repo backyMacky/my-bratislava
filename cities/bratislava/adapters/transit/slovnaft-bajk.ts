@@ -1,7 +1,13 @@
-import { defineAdapter, ts } from '../../../../server/src/core/adapter.ts';
+import { defineAdapter, plain, ts } from '../../../../server/src/core/adapter.ts';
 import { inBounds, type Entity } from '../../../../shared/model.ts';
 
 const URL = 'https://api.citybik.es/v2/networks/slovnaft-bajk';
+
+/** Drop phantom/decommissioned CityBikes docks whose provider timestamp is more than 72 hours stale. */
+export const STALE_DOCK_MS = 3 * 86400e3;
+
+const ACRONYMS = new Set(['SNP', 'SAV', 'STU', 'UK', 'NBS', 'MHD', 'OD', 'OC', 'DK', 'ZŠ', 'MŠ', 'VŠ', 'II', 'III', 'IV']);
+const LOWER_WORDS = new Set(['na', 'pri', 'nad', 'pod', 'v', 'vo', 'z', 'zo', 'u', 'k', 'ku', 'a', 'od', 'po']);
 
 export interface CityBikesStation {
   id: string;
@@ -10,29 +16,95 @@ export interface CityBikesStation {
   longitude: number;
   timestamp?: string;
   free_bikes?: number;
-  empty_slots?: number;
-  extra?: { uid?: string; ebikes?: number; online?: boolean; slots?: number };
+  empty_slots?: number | null;
+  extra?: {
+    uid?: string | number;
+    ebikes?: number;
+    normal_bikes?: number;
+    online?: boolean;
+    slots?: number;
+    status?: string;
+  };
 }
 
-/** Parse CityBikes Slovnaft BAjk station rows into normalized bikeshare entities inside bounds. */
+/** Normalize CityBikes ISO timestamp quirks ('+00:00Z', '+0000') into epoch ms. */
+export function parseCityBikesTs(raw: unknown, now = Date.now()): number | undefined {
+  if (raw == null || raw === '') return undefined;
+  if (typeof raw === 'number') {
+    const parsed = ts(raw);
+    return parsed !== undefined ? Math.min(parsed, now + 5 * 60e3) : undefined;
+  }
+  const norm = String(raw)
+    .trim()
+    .replace(/\+00:00Z$/i, 'Z')
+    .replace(/([+-]\d{2})(\d{2})$/, '$1:$2');
+  const parsed = ts(norm);
+  return parsed !== undefined ? Math.min(parsed, now + 5 * 60e3) : undefined;
+}
+
+/** Clean Slovak UTF-8 station labels: NFC normalization, strip numeric dock prefixes, fix ALL-CAPS. */
+export function cleanSlovakStationName(raw: unknown): string {
+  const base = plain(String(raw ?? '').normalize('NFC'), 90)
+    .replace(/^(?:#?\d{1,4}\s*[-–.:]\s*)/, '')
+    .replace(/\s*[–—-]\s*/g, ' – ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!base) return 'Slovnaft BAjk';
+  const upper = base.toLocaleUpperCase('sk-SK');
+  const lower = base.toLocaleLowerCase('sk-SK');
+  if (base !== upper || upper === lower) return base;
+
+  return lower
+    .split(/\s+/)
+    .map((word, idx) => {
+      const bare = word.replace(/^[([{"']+|[)\]}"'.,:;]+$/g, '').toLocaleUpperCase('sk-SK');
+      if (ACRONYMS.has(bare)) return word.toLocaleUpperCase('sk-SK');
+      if (idx > 0 && LOWER_WORDS.has(word)) return word;
+      return word.replace(/\p{L}/u, (ch) => ch.toLocaleUpperCase('sk-SK'));
+    })
+    .join(' ');
+}
+
+const nonNegInt = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : undefined;
+
+/** Parse CityBikes Slovnaft BAjk station rows into normalized bikeshare entities inside Bratislava bounds. */
 export function parseStations(stations: CityBikesStation[], now = Date.now()): Entity[] {
-  const out: Entity[] = [];
-  for (const s of stations) {
-    const lat = Number(s.latitude), lon = Number(s.longitude);
+  const byId = new Map<string, Entity>();
+  for (const s of stations ?? []) {
+    if (!s) continue;
+    const lat = Number(s.latitude);
+    const lon = Number(s.longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || !inBounds(lat, lon)) continue;
-    const bikes = typeof s.free_bikes === 'number' ? s.free_bikes : 0;
-    const docks = typeof s.empty_slots === 'number' ? s.empty_slots : 0;
-    const capacity = Number(s.extra?.slots ?? bikes + docks) || bikes + docks;
-    const ebikes = typeof s.extra?.ebikes === 'number' ? s.extra.ebikes : 0;
-    const online = s.extra?.online !== false;
-    // CityBikes sometimes appends '+00:00Z'; normalize before parsing
-    const rawTs = typeof s.timestamp === 'string' ? s.timestamp.replace(/\+00:00Z$/, 'Z') : undefined;
-    const t = ts(rawTs) ?? now;
-    out.push({
-      id: 'slovnaft-bajk:' + String(s.extra?.uid ?? s.id),
+
+    const uid = String(s.extra?.uid ?? s.id ?? '').trim();
+    if (!uid) continue;
+
+    const parsedTs = parseCityBikesTs(s.timestamp, now);
+    if (parsedTs !== undefined && now - parsedTs > STALE_DOCK_MS) continue;
+    const t = parsedTs ?? now;
+
+    const bikes = nonNegInt(s.free_bikes) ?? 0;
+    const docks = nonNegInt(s.empty_slots) ?? 0;
+    const normal = nonNegInt(s.extra?.normal_bikes);
+    const rawEbikes = nonNegInt(s.extra?.ebikes) ?? (normal !== undefined ? Math.max(0, bikes - normal) : 0);
+    const ebikes = Math.min(bikes, rawEbikes);
+    const classicBikes = bikes - ebikes;
+    const slots = nonNegInt(s.extra?.slots) ?? 0;
+    const capacity = Math.max(bikes + docks, slots);
+
+    const extraStatus = typeof s.extra?.status === 'string' ? s.extra.status : '';
+    const online = s.extra?.online !== false && !/closed|offline|inactive|maintenance/i.test(extraStatus);
+
+    const entityId = 'slovnaft-bajk:' + uid;
+    const prev = byId.get(entityId);
+    if (prev && prev.t > t) continue;
+
+    byId.set(entityId, {
+      id: entityId,
       kind: 'bikeshare',
       source: 'slovnaft-bajk',
-      label: s.name || 'Slovnaft BAjk',
+      label: cleanSlovakStationName(s.name),
       lat,
       lon,
       t,
@@ -41,14 +113,15 @@ export function parseStations(stations: CityBikesStation[], now = Date.now()): E
       props: {
         bikes,
         ebikes,
+        classicBikes,
         docks,
         capacity,
-        status: online ? undefined : 'Out of service',
+        ...(online ? {} : { status: 'Out of service' }),
         url: 'https://slovnaftbajk.sk/',
       },
     });
   }
-  return out;
+  return [...byId.values()];
 }
 
 /** Slovnaft BAjk docks in Bratislava via the public CityBikes v2 API. Display only; excluded from history. */
@@ -56,11 +129,20 @@ export default defineAdapter({
   id: 'slovnaft-bajk',
   intervalMs: 60e3,
   async poll(ctx) {
+    const now = Date.now();
     const d = await ctx.json<any>(URL);
-    const list: CityBikesStation[] = d?.network?.stations ?? [];
-    const out = parseStations(list);
+    const list: CityBikesStation[] = Array.isArray(d?.network?.stations) ? d.network.stations : [];
+    const out = parseStations(list, now);
     if (!out.length) throw new Error('no Slovnaft BAjk stations in bounds');
-    ctx.env('bikeshare', { mapped: out.length, listed: list.length });
+    let bikes = 0;
+    let ebikes = 0;
+    let docks = 0;
+    for (const e of out) {
+      bikes += Number(e.props.bikes) || 0;
+      ebikes += Number(e.props.ebikes) || 0;
+      docks += Number(e.props.docks) || 0;
+    }
+    ctx.env('bikeshare', { mapped: out.length, listed: list.length, bikes, ebikes, classicBikes: bikes - ebikes, docks });
     ctx.setEntities(out);
   },
 });

@@ -1,4 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { CITY_DIR, ROOT, loadAdapters } from '../../../server/src/core/load.ts';
+import { CITY } from '../../../shared/city.ts';
+import { inBounds, type SourceRecord } from '../../../shared/model.ts';
+import { LAYERS, layerOfEntity, layerOfEvent } from '../../../web/src/live/layers.ts';
 import { parseStations } from '../adapters/transit/slovnaft-bajk.ts';
 import { parseDanubeStations, parsePegelDate } from '../adapters/env/danube.ts';
 import { parseMeteoalarm } from '../adapters/env/alerts.ts';
@@ -130,5 +136,58 @@ describe('bratislava rules', () => {
     rule.run(mkCtx(680));
     expect(emitted).toHaveLength(2);
     expect(emitted[1].text).toContain('1st degree flood level');
+  });
+});
+
+describe('bratislava registry', async () => {
+  const reg = JSON.parse(readFileSync(join(CITY_DIR, 'registry/sources.json'), 'utf8')) as SourceRecord[];
+  const byId = new Map(reg.map((r) => [r.id, r]));
+  const adapters = await loadAdapters();
+  const local = adapters.filter((a) => byId.get(a.id)?.adapter?.startsWith('cities/bratislava/'));
+
+  it('gives every Bratislava feed file a zero-key, integrated registry record that points at a real adapter', () => {
+    for (const r of reg.filter((x) => x.adapter)) {
+      expect(existsSync(join(ROOT, r.adapter!.split(/[\s,]/)[0])), `${r.id}: ${r.adapter}`).toBe(true);
+      expect(r.auth, r.id).toBe('none');
+      expect(r.status, r.id).toBe('integrated');
+      expect(r.tested?.result, r.id).toMatch(/HTTP 200/);
+    }
+  });
+
+  it('registers the Bratislava data sources added by the improvement loops', () => {
+    for (const id of [
+      'bratislava-danube-discharge',
+      'bratislava-microclimate',
+      'bratislava-borough-civic',
+      'ba-nextbike',
+      'ba-mobility-counters',
+      'ba-street-works',
+      'ba-cultural-events',
+    ]) {
+      expect(byId.has(id), id).toBe(true);
+      expect(adapters.some((a) => a.id === id), id).toBe(true);
+    }
+    expect(local.length).toBeGreaterThanOrEqual(16);
+  });
+
+  it('excludes all three Bratislava bikeshare feeds from history and exposes layers for new mobility and culture feeds', () => {
+    expect(CITY.noHistory).toEqual(expect.arrayContaining(['slovnaft-bajk', 'whitebikes', 'ba-nextbike']));
+    for (const layerId of ['bikes', 'counters', 'ev', 'construction', 'sports', 'stage', 'culture', 'community']) {
+      expect(LAYERS.some((l) => l.id === layerId), layerId).toBe(true);
+    }
+    expect(layerOfEntity({ kind: 'sensor', source: 'ba-mobility-counters' } as Entity)?.id).toBe('counters');
+    expect(layerOfEntity({ kind: 'ev', source: 'ba-street-works' } as Entity)?.id).toBe('ev');
+    expect(layerOfEvent({ kind: 'public-works', source: 'ba-street-works' } as any)?.id).toBe('construction');
+    expect(layerOfEvent({ kind: 'concert', source: 'ba-cultural-events' } as any)?.id).toBe('stage');
+    expect(layerOfEvent({ kind: 'museum', source: 'ba-cultural-events' } as any)?.id).toBe('culture');
+  });
+
+  it('keeps every Bratislava adapter polling no faster than every 4 s', () => {
+    for (const a of local) expect(a.intervalMs, a.id).toBeGreaterThanOrEqual(4000);
+  });
+
+  it('keeps the city centre inside the bounds that every local feed clips to', () => {
+    expect(inBounds(48.1438, 17.1082)).toBe(true);
+    expect(inBounds(48.7164, 21.2611)).toBe(false);
   });
 });
