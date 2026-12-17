@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CITY_DIR, ROOT, loadAdapters } from '../../../server/src/core/load.ts';
+import { CITY } from '../../../shared/city.ts';
 import { inBounds, type SourceRecord } from '../../../shared/model.ts';
+import { LAYERS, layerOfEntity, layerOfEvent } from '../../../web/src/live/layers.ts';
 import { parseStations } from '../adapters/transit/slovnaft-bajk.ts';
 import { parseDanubeStations, parsePegelDate } from '../adapters/env/danube.ts';
 import { parseMeteoalarm } from '../adapters/env/alerts.ts';
@@ -153,11 +155,31 @@ describe('bratislava registry', async () => {
   });
 
   it('registers the Bratislava data sources added by the improvement loops', () => {
-    for (const id of ['bratislava-danube-discharge', 'bratislava-microclimate', 'bratislava-borough-civic']) {
+    for (const id of [
+      'bratislava-danube-discharge',
+      'bratislava-microclimate',
+      'bratislava-borough-civic',
+      'ba-nextbike',
+      'ba-mobility-counters',
+      'ba-street-works',
+      'ba-cultural-events',
+    ]) {
       expect(byId.has(id), id).toBe(true);
       expect(adapters.some((a) => a.id === id), id).toBe(true);
     }
-    expect(local.length).toBeGreaterThanOrEqual(12);
+    expect(local.length).toBeGreaterThanOrEqual(16);
+  });
+
+  it('excludes all three Bratislava bikeshare feeds from history and exposes layers for new mobility and culture feeds', () => {
+    expect(CITY.noHistory).toEqual(expect.arrayContaining(['slovnaft-bajk', 'whitebikes', 'ba-nextbike']));
+    for (const layerId of ['bikes', 'counters', 'ev', 'construction', 'sports', 'stage', 'culture', 'community']) {
+      expect(LAYERS.some((l) => l.id === layerId), layerId).toBe(true);
+    }
+    expect(layerOfEntity({ kind: 'sensor', source: 'ba-mobility-counters' } as Entity)?.id).toBe('counters');
+    expect(layerOfEntity({ kind: 'ev', source: 'ba-street-works' } as Entity)?.id).toBe('ev');
+    expect(layerOfEvent({ kind: 'public-works', source: 'ba-street-works' } as any)?.id).toBe('construction');
+    expect(layerOfEvent({ kind: 'concert', source: 'ba-cultural-events' } as any)?.id).toBe('stage');
+    expect(layerOfEvent({ kind: 'museum', source: 'ba-cultural-events' } as any)?.id).toBe('culture');
   });
 
   it('keeps every Bratislava adapter polling no faster than every 4 s', () => {

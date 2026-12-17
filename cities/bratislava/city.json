@@ -60,7 +60,7 @@
     "water": ["#4a7f82", "#2f6b70", "#21515b"],
     "grade": { "warm": [1.03, 1.0, 0.96], "sat": 1.1, "haze": 0.72 }
   },
-  "noHistory": ["slovnaft-bajk", "whitebikes"],
+  "noHistory": ["slovnaft-bajk", "whitebikes", "ba-nextbike"],
   "waterLevelM": 127.6,
   "units": "metric",
   "monuments": [
@@ -272,8 +272,8 @@
   },
   "text": {
     "picture": "Bratislava Castle, Most SNP, Old Town and the Danube as a 3D miniature",
-    "bikeshare": "Slovnaft BAjk & WhiteBikes",
-    "welcome": "Planes over BTS, riverboats on the Danube, 194 bikeshare docks, Danube river gauges, European rain radar, air quality, and SHMÚ warnings are live. ",
+    "bikeshare": "Slovnaft BAjk, WhiteBikes & nextbike",
+    "welcome": "Planes over BTS, riverboats on the Danube, 640 bikeshare stations, Danube river gauges, mobility counters, European rain radar, air quality, and SHMÚ warnings are live. ",
     "welcomeCoda": "{tap} a plane, a Danube boat, a bike dock, a gauge, or a building.",
     "simulated": "",
     "trafficNote": "ambient traffic simulated",
@@ -284,7 +284,7 @@
       "bus": "Buses & trolleybuses",
       "sea": "Boats on the Danube",
       "buoys": "Danube river gauges",
-      "bikes": "Slovnaft BAjk & WhiteBikes",
+      "bikes": "Slovnaft BAjk, WhiteBikes & nextbike",
       "radar": "Precipitation radar (Europe)",
       "weatheralerts": "Weather warnings (SHMÚ)",
       "community": "Local news & Bratislava"
@@ -292,8 +292,8 @@
     "groups": { "Harbor & sky": "Danube & sky" },
     "omitLayers": [
       "commuter", "stations", "transitalerts", "groundwater", "marine", "cameras",
-      "roads", "construction", "ev", "crashes", "counters",
-      "sports", "stage", "culture", "art", "311", "dev", "meetings", "courts", "outages", "safety", "infra"
+      "roads", "crashes",
+      "art", "311", "dev", "meetings", "courts", "outages", "safety", "infra"
     ],
     "omitSources": [
       "faa-nas", "faa-atis", "faa-tfr", "pireps", "tsa-waits",
@@ -313,12 +313,17 @@
       "). Aircraft: ", ["adsb.fi", "https://adsb.fi/"], " (personal, non-commercial) with ", ["adsb.lol", "https://adsb.lol/"],
       " (ODbL) fallback. Riverboats: ", ["Open Waters AIS", "https://openwaters.io/"],
       ". Bikeshare: ", ["Slovnaft BAjk via CityBikes", "https://api.citybik.es/v2/"],
-      " and ", ["WhiteBikes GBFS", "https://whitebikes.info/"],
-      ". Danube gauges: ", ["Slovakia Ministry of Environment (SHMÚ) via Pegelalarm", "https://pegelalarm.at/"],
+      ", ", ["WhiteBikes GBFS", "https://whitebikes.info/"],
+      " and ", ["nextbike Slovakia", "https://nextbikeslovakia.com/"],
+      ". Danube gauges & discharge: ", ["Slovakia Ministry of Environment (SHMÚ) via Pegelalarm", "https://pegelalarm.at/"],
+      " and ", ["Copernicus GloFAS", "https://open-meteo.com/en/docs/flood-api"],
       ". Weather & air: ", ["Open-Meteo", "https://open-meteo.com/"], " (", ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
       "), ", ["RainViewer", "https://www.rainviewer.com/"],
       " and ", ["Meteoalarm / SHMÚ", "https://meteoalarm.org/"],
-      ". Sensors: ", ["Sensor.Community", "https://sensor.community/"],
+      ". Sensors & seismology: ", ["Sensor.Community", "https://sensor.community/"],
+      ", ", ["EMSC", "https://www.seismicportal.eu/"],
+      " and ", ["GFZ GEOFON", "https://geofon.gfz.de/"],
+      ". Cultural listings: ", ["Visit Bratislava & BKIS", "https://www.visitbratislava.com/events/"],
       ". Wildlife: ", ["iNaturalist", "https://www.inaturalist.org/"], "."
     ],
     "standing": "A free, non-commercial hobby project. Not affiliated with or endorsed by the City of Bratislava, DPB, SHMÚ, Slovnaft BAjk, or any data provider. Not for navigation, safety, or travel decisions."
